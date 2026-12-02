@@ -165,7 +165,7 @@ const KIND = {
 };
 const SCN = {
   all:'全部節點',
-  sAAOI:'台股目前唯一已確認的 VCSEL 鏈：全新磊晶 → 穩懋晶片 → 台表科 SMT → 環宇 PD → AAOI → Microsoft（400G/800G AOC，屬 scale-out）',
+  sAAOI:'AAOI 鏈（部分證實）：已證實的是 全新（PD 磊晶）→ 環宇 PD → AAOI → Microsoft（400G/800G VCSEL AOC，屬 scale-out）；穩懋 VCSEL 代工、台表科 SMT 查無證據（AAOI 自製 100G VCSEL）',
   s850:'200G 沿用 850nm：受惠 Broadcom、Coherent；台股先看全新、穩懋，宏捷科、光環要等美廠釋出第二供應商',
   s1060:'200G 改 1060nm：最受惠 Lumentum、其次康寧（新光纖）；台股看穩懋（若 Lumentum 委外）、全新／英特磊（若 Coherent 外購磊晶）；光環、富采、宏捷科爭第二來源',
   sSW:'慢而寬（microVCSEL 二維陣列）提早出現：先受惠 Credo、ams OSRAM；台股看貿聯（ams OSRAM 組裝）、穩懋（PicoJool 代工）、晶智達',
@@ -179,30 +179,30 @@ const N = [
  {id:'sub_inp',l:0,k:'part',name:'InP 磷化銦基板',t:['sSiP'],d:['CW 雷射、EML、1310／1550nm 光源與 InGaAs PD 的基板','住友電工、AXT 各占全球 40% 以上；多數仍是 2–4 吋','中國 2025 年把 InP 基板列入出口管制，2026/6 首批放行；是矽光子路線的最大瓶頸','擴產需 1–2 年']},
  {id:'sub_gan',l:0,k:'part',name:'GaN／藍寶石基板',t:['sUL'],d:['Micro LED（藍光）用','需要專用設備，不能和 GaAs／InP 共線；GaN 與藍寶石晶格差約 16%']},
  {id:'sumitomo',l:0,k:'intl',name:'住友電工',t:['sSiP'],d:['InP 基板龍頭之一，基板優先自用做雷射','英特磊 2025 年最大供應商（占進貨 45%）；2026/5 黃金週停工維修造成英特磊 Q2 營收下滑','聯亞與住友簽 2026–2030 基板長約（vault InP 筆記）']},
- {id:'axt',l:0,k:'intl',name:'AXT（AXTI）',code:'AXTI',t:['sSiP'],d:['InP 基板，產能在中國 → 每批出貨要中國商務部許可','全新 10 月已付預付款鎖 2027 上半年基板；環宇目前 InP 基板以 AXT 為主'],f:'11/24 收盤 38.0 美元｜近 1 年 +307%'},
+ {id:'axt',l:0,k:'intl',name:'AXT（AXTI）',code:'AXTI',t:['sSiP'],d:['InP 基板，產能在中國 → 每批出貨要中國商務部許可','全新 10 月已付預付款鎖 2027 上半年基板；環宇目前 InP 基板以 AXT 為主'],f:'12/1 收盤 40.0 美元｜近 1 年 +271%｜近 1 月 −27%'},
  {id:'freiberger',l:0,k:'intl',name:'Freiberger（德）',t:['sSiP'],d:['德國基板商，已開始供英特磊 InP（約占其 InP 基板 5%）','全新也透過德系供應商分散來源']},
  // L1
- {id:'vpec',l:1,k:'tw',name:'全新',code:'2455',t:['s850','s1060','sAAOI','sSiP'],d:["III-V 磊晶專業代工（MOCVD），不做後段、不與客戶競爭", "GaAs 無線通訊磊晶營收 2021 年起全球第一（客戶 Qorvo、Skyworks、Broadcom、高通、立積）", "光電子：400G GaAs VCSEL 磊晶 2026Q2 由美系客戶量產；800G、1.6T VCSEL 多家開發中", "InP：800G PD 量產、200G PD 2027Q1 放量（可占 PD 營收五成以上）；CW 雷射磊晶供古河、環宇；Lumentum 送樣 100mW+ CW 與泵浦雷射；EML 預計 2027H1 放量", "1–10 月光電子前三大客戶：古河、環宇、Broadcom", "MOCVD 67 台（64 台可在 GaAs／InP 間切換），2027Q3 增至 69 台；切換 2 天，但每台客戶認證至少一季", "2025 營收 33.80 億、EPS 2.97；Q3 營收 13.42 億（單季新高），10 月光電子占 49.7%", "InP 基板庫存可撐到 2027Q1 底；7–10 月客戶自帶基板約占光電子兩成"],f:'11/24 收盤 298.5 元｜近 1 年 +118%｜近 1 月 −36%｜近四季本益比 60.1'},
- {id:'iet',l:1,k:'tw',name:'英特磊（IET-KY）',code:'4971',t:['s1060','sSiP'],d:["分子束磊晶（MBE）代工，工廠全在美國德州；全球專業 MBE 代工只剩 IQE 和英特磊", "文章稱商用 200G InP PD 磊晶市占約六成，供應全球四大光電廠中的三家", "唯一用量產型 MBE 做 VCSEL；100G GaAs VCSEL 為主力，200G VCSEL 正受客戶深度驗證", "最大客戶 E 公司占 2025 營收 26%；⚠️ 玉山投顧列為 Coherent，公司未證實", "2026/5 換股取得光聖 1.75%（新股約占股本 15.26%，有稀釋）", "2025 營收 10.79 億、EPS 1.65；2026H1 EPS 2.31；新廠 2027Q1 啟用，一半以上做 InP"],f:'11/24 收盤 300.5 元｜近 1 年 +89%｜近 1 月 −34%｜近四季本益比 58.6'},
+ {id:'vpec',l:1,k:'tw',name:'全新',code:'2455',t:['s850','s1060','sAAOI','sSiP'],d:["III-V 磊晶專業代工（MOCVD），不做後段、不與客戶競爭", "GaAs 無線通訊磊晶營收 2021 年起全球第一（客戶 Qorvo、Skyworks、Broadcom、高通、立積）", "光電子：400G GaAs VCSEL 磊晶 2026Q2 由美系客戶量產；800G、1.6T VCSEL 多家開發中", "InP：800G PD 量產、200G PD 2027Q1 放量（可占 PD 營收五成以上）；CW 雷射磊晶供古河、環宇；Lumentum 送樣 100mW+ CW 與泵浦雷射；EML 預計 2027H1 放量", "1–10 月光電子前三大客戶：古河、環宇、Broadcom", "MOCVD 67 台（64 台可在 GaAs／InP 間切換），2027Q3 增至 69 台；切換 2 天，但每台客戶認證至少一季", "2025 營收 33.80 億、EPS 2.97；Q3 營收 13.42 億（單季新高），10 月光電子占 49.7%", "InP 基板庫存可撐到 2027Q1 底；7–10 月客戶自帶基板約占光電子兩成"],u:["10 月營收 4.71 億（年增 33%，單月新高）；12/1 大和調升獲利預估、目標價 555；MOCVD 產能由 GaAs 轉 InP"],f:'12/1 收盤 347 元｜近 1 年 +150%｜近 1 月 −22%｜近四季本益比 61.6'},
+ {id:'iet',l:1,k:'tw',name:'英特磊（IET-KY）',code:'4971',t:['s1060','sSiP'],d:["分子束磊晶（MBE）代工，工廠全在美國德州；全球專業 MBE 代工只剩 IQE 和英特磊", "文章稱商用 200G InP PD 磊晶市占約六成，供應全球四大光電廠中的三家", "唯一用量產型 MBE 做 VCSEL；100G GaAs VCSEL 為主力，200G VCSEL 正受客戶深度驗證", "最大客戶 E 公司占 2025 營收 26%；⚠️ 玉山投顧列為 Coherent，公司未證實", "2026/5 換股取得光聖 1.75%（新股約占股本 15.26%，有稀釋）", "2025 營收 10.79 億、EPS 1.65；2026H1 EPS 2.31；新廠 2027Q1 啟用，一半以上做 InP"],u:["10 月營收 1.24 億（年增 22%，今年單月最高）；商用擴張受基板產能限制"],f:'12/1 收盤 353 元｜近 1 年 +76%｜近 1 月 −18%｜近四季本益比 58.0'},
  {id:'iqe',l:1,k:'intl',name:'IQE（英）',t:['s850'],d:['MOCVD 磊晶大廠，VCSEL 磊晶供應商','宏捷科 850nm VCSEL 的磊晶來源']},
- {id:'landmark',l:1,k:'tw',name:'聯亞',code:'3081',t:['sSiP'],d:['InP 磊晶＋CW 雷射；矽光子路線的台股核心','公開說明書列有 GaAs VCSEL 磊晶，2025 開發 200G PAM4 VCSEL，但無大量出貨證據','CW 雷射後段委託光環代工（2026/6 起出貨）','vault：Q3 毛利率 58.6%、美系客戶 4 年長約、產能 2027／2028 各 2.5 倍'],f:'11/24 收盤 1,525 元｜近 1 年 +279%｜近 1 月 −39%｜近四季本益比 97.2'},
- {id:'ennostar',l:1,k:'tw',name:'富采',code:'3714',t:['sUL','s1060','sSW'],d:["晶電＋隆達控股；LED 磊晶到模組，本業連年虧損（2025 EPS −3.69）", "光通訊同時開發 Micro LED、VCSEL、CW-DFB 三種光源", "1060nm Micro VCSEL 因客戶要求提前、已送樣洽談 design-in（DIGITIMES 2026/10）", "與友達、鼎元合作光引擎：富采發射端、鼎元接收端 Micro PD、友達整合", "CW-DFB 用 E-beam 年底裝機，目標 2027 年底通過驗證；文章研判 2027 年前光通訊貢獻有限"],f:'11/24 收盤 73.1 元｜近 1 年 +37%｜近 1 月 −33%'},
+ {id:'landmark',l:1,k:'tw',name:'聯亞',code:'3081',t:['sSiP'],d:['InP 磊晶＋CW 雷射；矽光子路線的台股核心','公開說明書列有 GaAs VCSEL 磊晶，2025 開發 200G PAM4 VCSEL，但無大量出貨證據','CW 雷射後段委託光環代工（2026/6 起出貨）','vault：Q3 毛利率 58.6%、美系客戶 4 年長約、產能 2027／2028 各 2.5 倍'],u:["10 月營收 5.70 億（年增 183%，連 10 個月新高）；已出貨 1.6T CW 雷射，產能 2027 年底前再增 150%"],f:'12/1 收盤 1,680 元｜近 1 年 +249%｜近 1 月 −29%｜近四季本益比 106.1'},
+ {id:'ennostar',l:1,k:'tw',name:'富采',code:'3714',t:['sUL','s1060','sSW'],d:["晶電＋隆達控股；LED 磊晶到模組，本業連年虧損（2025 EPS −3.69）", "光通訊同時開發 Micro LED、VCSEL、CW-DFB 三種光源", "1060nm Micro VCSEL 因客戶要求提前、已送樣洽談 design-in（DIGITIMES 2026/10）", "與友達、鼎元合作光引擎：富采發射端、鼎元接收端 Micro PD、友達整合", "CW-DFB 用 E-beam 年底裝機，目標 2027 年底通過驗證；文章研判 2027 年前光通訊貢獻有限"],f:'12/1 收盤 80.3 元｜近 1 年 +36%｜近 1 月 −25%'},
  // L2
- {id:'win',l:2,k:'tw',name:'穩懋',code:'3105',t:['s850','s1060','sSW','sAAOI'],d:["純 GaAs 晶圓代工，2024 全球市占 59%；月產能 43,000 片 6 吋、稼動率約 65% → VCSEL 放量不會讓 GaAs 吃緊", "Lumentum 3D 感測 VCSEL 代工 → 若 1060nm 勝出且 Lumentum 委外，路徑最短、絕對增量最大", "PicoJool 200G VCSEL（>37GHz，規劃 2027 初量產）與 32×50G microVCSEL 的代工夥伴；文章稱是台廠中最接近 microVCSEL 量產者（但設計在 PicoJool，穩懋賺代工費）", "已完成背面出光高速 VCSEL，下一步是銅柱覆晶 VCSEL 陣列", "AI 營收以光模組 Driver IC 為主，2026 起 PD 帶動；EML 已量產；CW 雷射 2027–28 才有貢獻", "Q3 營收 58.58 億、合併毛利率 37.4%、EPS 4.55（含權益法 6.84 億，持有聯茂 23.75%）", "拖累：農牧子公司 H1 虧 6.41 億；私募最多 4,000 萬股（約 9.4%）尚未洽定"],f:'11/24 收盤 449 元｜近 1 年 +270%｜近 1 月 −9%｜近四季本益比 42.7'},
- {id:'awsc',l:2,k:'tw',name:'宏捷科',code:'8086',t:['s850','s1060'],d:["GaAs 代工全球第二（16%），中美晶集團；手機 PA 約七成、Wi-Fi 二成多", "850nm 100G VCSEL 2023 年出貨，約占營收 2%，磊晶來自 IQE", "與客戶共同開發 940nm、1060nm；無具名 VCSEL 設計客戶、尚未見覆晶陣列", "GaAs PD 最快 2027 底–2028 初量產，InP PD 再晚約半年；8 月通過約 28 億無塵室資本支出", "2026 前三季營收 37.83 億（+32%）；無人機 Wi-Fi PA 年增 195%"],f:'11/24 收盤 88.7 元｜近 1 年 −7%｜近 1 月 −25%｜近四季本益比 17.1'},
- {id:'truelight',l:2,k:'tw',name:'光環',code:'3234',t:['s850','s1060','sSiP'],d:["1997 年起做 VCSEL；自有 MOCVD（6 台）、4 吋 VCSEL 產線，磊晶到 TO／OSA／AOC 一條龍", "光通訊本業以 850nm VCSEL 為主（1G–112G，年出貨約百萬顆）；112G 已送 400G/800G 樣品", "1060nm VCSEL 預計 2027 量產 → 若客戶要 Lumentum 以外第二來源，相對增幅最大", "代工：矽光子用 CW 雷射（客戶聯亞提供磊晶片），2026/6 開始出貨", "以 2026/12 為基準，2027 底產能擴到 3 倍；7 月才單月轉盈，Q3 營收 3.26 億（+116%）", "文章觀察點：年底 1060nm 樣品若是背面出光、可覆晶的二維陣列，代表往 microVCSEL 走"],f:'11/24 收盤 108 元｜近 1 年 +206%｜近 1 月 −36%｜尚未獲利'},
- {id:'gcs',l:2,k:'tw',name:'環宇-KY',code:'4991',t:['sAAOI','sSiP'],d:["美國加州 4 吋化合物半導體廠；自有品牌以 InP PD 為主", "100G PD 市占約七成（麥格理估 2025 出貨 >1.7 億顆）；200G PD 已量產、全球通過認證僅三家", "AAOI VCSEL 鏈的光偵測器供應商；曾量產 AOC 用 VCSEL（終端 Google、Microsoft），未揭露營收", "客戶：中國占 73%（2026H1）；非中系含 Lumentum、Coherent、AOI", "CW 雷射 70mW 已小量出貨、100mW 可靠度測試中；2027 起貢獻", "美國 8 月限制中國光模組 → 非中系客戶要換掉中國 PD，對環宇是機會"],f:'11/24 收盤 257.5 元｜近 1 年 +63%｜近 1 月 −38%｜近四季本益比 58.0'},
+ {id:'win',l:2,k:'tw',name:'穩懋',code:'3105',t:['s850','s1060','sSW','sAAOI'],d:["純 GaAs 晶圓代工，2024 全球市占 59%；月產能 43,000 片 6 吋、稼動率約 65% → VCSEL 放量不會讓 GaAs 吃緊", "Lumentum 3D 感測 VCSEL 代工 → 若 1060nm 勝出且 Lumentum 委外，路徑最短、絕對增量最大", "PicoJool 200G VCSEL（>37GHz，規劃 2027 初量產）與 32×50G microVCSEL 的代工夥伴；文章稱是台廠中最接近 microVCSEL 量產者（但設計在 PicoJool，穩懋賺代工費）", "已完成背面出光高速 VCSEL，下一步是銅柱覆晶 VCSEL 陣列", "AI 營收以光模組 Driver IC 為主，2026 起 PD 帶動；EML 已量產；CW 雷射 2027–28 才有貢獻", "Q3 營收 58.58 億、合併毛利率 37.4%、EPS 4.55（含權益法 6.84 億，持有聯茂 23.75%）", "拖累：農牧子公司 H1 虧 6.41 億；私募最多 4,000 萬股（約 9.4%）尚未洽定"],u:["10 月營收 20.56 億（年增 32%，2022 年以來新高）；Q4 指引季增 3–5%、毛利率 37–39%"],f:'12/1 收盤 537 元｜近 1 年 +281%｜近 1 月 −7%｜近四季本益比 48.8'},
+ {id:'awsc',l:2,k:'tw',name:'宏捷科',code:'8086',t:['s850','s1060'],d:["GaAs 代工全球第二（16%），中美晶集團；手機 PA 約七成、Wi-Fi 二成多", "850nm 100G VCSEL 2023 年出貨，約占營收 2%，磊晶來自 IQE", "與客戶共同開發 940nm、1060nm；無具名 VCSEL 設計客戶、尚未見覆晶陣列", "GaAs PD 最快 2027 底–2028 初量產，InP PD 再晚約半年；8 月通過約 28 億無塵室資本支出", "2026 前三季營收 37.83 億（+32%）；無人機 Wi-Fi PA 年增 195%"],u:["10 月營收 4.24 億，年增僅 3%"],f:'12/1 收盤 95.1 元｜近 1 年 −8%｜近 1 月 −17%｜近四季本益比 17.2'},
+ {id:'truelight',l:2,k:'tw',name:'光環',code:'3234',t:['s850','s1060','sSiP'],d:["1997 年起做 VCSEL；自有 MOCVD（6 台）、4 吋 VCSEL 產線，磊晶到 TO／OSA／AOC 一條龍", "光通訊本業以 850nm VCSEL 為主（1G–112G，年出貨約百萬顆）；112G 已送 400G/800G 樣品", "1060nm VCSEL 預計 2027 量產 → 若客戶要 Lumentum 以外第二來源，相對增幅最大", "代工：矽光子用 CW 雷射（客戶聯亞提供磊晶片），2026/6 開始出貨", "以 2026/12 為基準，2027 底產能擴到 3 倍；7 月才單月轉盈，Q3 營收 3.26 億（+116%）", "文章觀察點：年底 1060nm 樣品若是背面出光、可覆晶的二維陣列，代表往 microVCSEL 走"],u:["10 月營收 1.33 億（年增 144%）；明年產能目標為今年 3 倍"],f:'12/1 收盤 121 元｜近 1 年 +166%｜近 1 月 −20%｜尚未獲利'},
+ {id:'gcs',l:2,k:'tw',name:'環宇-KY',code:'4991',t:['sAAOI','sSiP'],d:["美國加州 4 吋化合物半導體廠；自有品牌以 InP PD 為主", "100G PD 市占約七成（麥格理估 2025 出貨 >1.7 億顆）；200G PD 已量產、全球通過認證僅三家", "AAOI VCSEL 鏈的光偵測器供應商；曾量產 AOC 用 VCSEL（終端 Google、Microsoft），未揭露營收", "客戶：中國占 73%（2026H1）；非中系含 Lumentum、Coherent、AOI", "CW 雷射 70mW 已小量出貨、100mW 可靠度測試中；2027 起貢獻", "美國 8 月限制中國光模組 → 非中系客戶要換掉中國 PD，對環宇是機會"],u:["10 月營收 3.13 億（月減 28%、年增 25%）；Q4 指引 3,000–3,400 萬美元（第三方法說整理）"],f:'12/1 收盤 295 元｜近 1 年 +85%｜近 1 月 −24%｜近四季本益比 58.1'},
  {id:'picojool',l:2,k:'intl',name:'PicoJool',t:['sSW','s850'],d:['VCSEL 設計公司（新創）：200G VCSEL 頻寬 >37GHz 已送樣、規劃 2027 初量產','32×50G NRZ microVCSEL','製造夥伴：穩懋']},
- {id:'lumentum',l:2,k:'intl',name:'Lumentum（LITE）',code:'LITE',t:['s1060','sSW','sSiP'],d:["IDM，自有 GaAs 產線；與 Coherent 合計約占 IDM VCSEL 市場 80%", "主推 1060nm（較長距離、需新規格光纖）；OFC 2026 展示 1060nm VCSEL 陣列與 ASIC 共同封裝", "EML 供給比需求短缺 30% 以上", "預期光學 scale-up 2028 年部署；現有 XPU 不會回頭加裝 NPO", "3D 感測 VCSEL 由穩懋代工"],f:'11/24 收盤 544.4 美元｜近 1 年 +82%'},
- {id:'coherent',l:2,k:'intl',name:'Coherent（COHR）',code:'COHR',t:['s850','s1060','sSiP'],d:["IDM（前 Finisar）；850nm 與 1060nm 都布局 → 受波長結果影響最小", "NVIDIA 約占其光模組營收五成", "時程：VCSEL 陣列量產 1H27、覆晶背面出光陣列 2H27、VCSEL NPO 2028 初、晶片對晶片 2029–30", "32×50G NRZ 陣列已展示約 1 pJ/bit；ECOC 2026 的 6.4T NPO 則採矽光子", "InP 是最大產能限制，正轉 6 吋"],f:'11/24 收盤 215.8 美元｜近 1 年 +42%'},
- {id:'broadcom',l:2,k:'intl',name:'Broadcom（AVGO）',code:'AVGO',t:['s850'],d:["850nm VCSEL NPO 先行者：3.2T 光引擎＝4 組 1×8 VCSEL＋4 組 PD 陣列、<4W、約 1 pJ/bit、19×19mm", "200G 路線仍沿用 850nm，但標準 OM4 只跑 30 公尺；200G VCSEL 晶片內建 DSP、使用溫度設 60°C", "唯一在法說主動把 VCSEL 列為擴產目標的廠商", "但 CEO Hock Tan：XPU 客戶 200G、甚至 400G SerDes 世代很可能仍用銅；CPO「不是今年，也可能不是明年」", "ASIC 客戶：Google、Meta、OpenAI"],f:'11/24 收盤 313.5 美元｜近 1 年 −16%'},
+ {id:'lumentum',l:2,k:'intl',name:'Lumentum（LITE）',code:'LITE',t:['s1060','sSW','sSiP'],d:["IDM，自有 GaAs 產線；與 Coherent 合計約占 IDM VCSEL 市場 80%", "主推 1060nm（較長距離、需新規格光纖）；OFC 2026 展示 1060nm VCSEL 陣列與 ASIC 共同封裝", "EML 供給比需求短缺 30% 以上", "預期光學 scale-up 2028 年部署；現有 XPU 不會回頭加裝 NPO", "3D 感測 VCSEL 由穩懋代工"],u:["⚠️ 2026/11/2 Marvell 宣布全股票收購（每股換 4.5 股 MRVL）；12/1 提交 S-4，目標 2027 年底完成 → 股價改由 MRVL 與併購價差決定（12/1 收盤價差約 19%）", "Marvell Q3 FY27 法說：scale-up 光學 FY28 底可達年化 10 億美元營收（未指定 VCSEL 或矽光）"],f:'12/1 收盤 580.4 美元｜近 1 年 +83%｜近 1 月 −31%'},
+ {id:'coherent',l:2,k:'intl',name:'Coherent（COHR）',code:'COHR',t:['s850','s1060','sSiP'],d:["IDM（前 Finisar）；850nm 與 1060nm 都布局 → 受波長結果影響最小", "NVIDIA 約占其光模組營收五成", "時程：VCSEL 陣列量產 1H27、覆晶背面出光陣列 2H27、VCSEL NPO 2028 初（⚠️ ECOC 2026 高層說 2H27 開始放量）、晶片對晶片 2029–30", "32×50G NRZ 陣列已展示約 1 pJ/bit；ECOC 2026 的 6.4T NPO 則採矽光子", "InP 是最大產能限制，正轉 6 吋"],f:'12/1 收盤 265.9 美元｜近 1 年 +63%｜近 1 月 +26%'},
+ {id:'broadcom',l:2,k:'intl',name:'Broadcom（AVGO）',code:'AVGO',t:['s850'],d:["850nm VCSEL NPO 先行者：3.2T 光引擎＝4 組 1×8 VCSEL＋4 組 PD 陣列、<4W、約 1 pJ/bit、19×19mm", "200G 路線仍沿用 850nm，但標準 OM4 只跑 30 公尺；200G VCSEL 晶片內建 DSP、使用溫度設 60°C", "唯一在法說主動把 VCSEL 列為擴產目標的廠商", "但 CEO Hock Tan：XPU 客戶 200G、甚至 400G SerDes 世代很可能仍用銅；CPO「不是今年，也可能不是明年」", "ASIC 客戶：Google、Meta、OpenAI"],f:'12/1 收盤 341.9 美元｜近 1 年 −11%｜近 1 月 +5%'},
  {id:'amsosram',l:2,k:'intl',name:'ams OSRAM',t:['sSW'],d:["microVCSEL 先行者：pitch 25µm（一般 VCSEL 約 250µm）", "ECOC 2026 與貿聯展示薄膜 microVCSEL 陣列，32G 下約 0.25 pJ/bit", "OCP SRMO 工作組中唯一具名的發光元件供應商"]},
  {id:'trumpf',l:2,k:'intl',name:'TRUMPF',t:['s850'],d:['與 Coherent 供應 100G VCSEL 給 400G/800G 短距模組與 AOC']},
  {id:'furukawa',l:2,k:'intl',name:'古河電工',t:['s1060','sSiP'],d:["開發 1060nm 單模 VCSEL NPO", "全新 CW 雷射磊晶的最大客戶"]},
  {id:'hisilicon',l:2,k:'cn',name:'海思',t:[],d:["850nm 3.2T VCSEL NPO 原型，走中國自有供應鏈"]},
  {id:'zonghui',l:2,k:'cn',name:'縱慧芯光',t:[],d:['2019 華為被斷 Lumentum VCSEL 後扶植','累計出貨 2024/6 約 2.5 億顆、2026/11 超過 9 億顆；11 月開始 IPO 輔導']},
  {id:'jingzhida',l:2,k:'tw',name:'晶智達（未上市）',t:['sSW'],d:["晶電 VCSEL 內部創業；小功率手機近接 VCSEL，台灣市占約三成排第二（第一為光環）", "押注慢而寬：研發重心 Micro VCSEL 陣列；2026/9 增資 3.4 億（國發基金等參與）", "⚠️ 風險：NVIDIA 研究員說慢而寬每顆 GPU 需約 2,304 條光纖，因成本暫停評估"]},
- {id:'tyntek',l:2,k:'tw',name:'鼎元',code:'2426',t:['sUL'],d:['與富采、友達合作光引擎，負責接收端 Micro PD'],f:'11/24 收盤 60.5 元｜近 1 年 +297%｜近四季本益比 96.0'},
+ {id:'tyntek',l:2,k:'tw',name:'鼎元',code:'2426',t:['sUL'],d:['與富采、友達合作光引擎，負責接收端 Micro PD'],f:'12/1 收盤 68.8 元｜近 1 年 +320%｜近四季本益比 103.8'},
  // L3
  {id:'p_vcsel850',l:3,k:'part',name:'850nm VCSEL（100G）',t:['s850','sAAOI'],d:['最成熟：400G/800G 多模模組已出貨多年；可用現有 OM4 光纖','第一個進 scale-up 的候選：元件 2H27 出貨、系統 2028 初裝機','100G 已成熟 → 台廠之間差異有限，200G 才拉開差距']},
  {id:'p_vcsel200',l:3,k:'part',name:'200G VCSEL',t:['s850','s1060','sSW'],d:['頻寬需 >35GHz；速度越快電流越大、越熱、老化越快','ECOC 2026：850nm 老化測試 1,600 小時失效；Broadcom 標示 60°C＋TEC 控溫','公開的 200G 傳輸靠 DSP 才能跑 60 公尺以上 → 若 DSP 回來，省電優勢縮小','⚠️ 關鍵勝負手：若 200G 過不了關，快而窄由矽光子接手，台廠受惠停在 100G']},
@@ -225,28 +225,28 @@ const N = [
  {id:'p_mmf',l:5,k:'part',name:'多模光纖（OM4／客製）',t:['s850','s1060','sAAOI'],d:['800G 多模模組：8 對（16 芯）MPO-16、OM4 約 100 公尺','200G 在標準 OM4 只跑 30 公尺，50 公尺需康寧客製光纖','1060nm 需要新規格光纖']},
  {id:'p_mcf',l:5,k:'part',name:'多芯光纖',t:['sSW'],d:['1,024 顆 XPU 叢集約需 13 萬條光纖；改 4 芯後每個交換器櫃仍約 8,000 條','OCP 2026：可能是下一個十年的技術']},
  {id:'p_conn',l:5,k:'part',name:'MPO／MMC 連接器',t:['s850','s1060','sSW'],d:['NVIDIA Quantum-X Photonics：4U、144 個 800G 埠、144 個 MPO','慢而寬的瓶頸從功耗轉到光纖與連接器']},
- {id:'corning',l:5,k:'intl',name:'康寧（GLW）',code:'GLW',t:['s1060','s850'],d:['客製多模光纖（200G 跑 50 公尺）、玻璃套管、MMC 連接器（Lumentum 展示）','1060nm 勝出的第二受惠者（新規格光纖）'],f:'11/24 收盤 108.3 美元｜近 1 年 +32%'},
+ {id:'corning',l:5,k:'intl',name:'康寧（GLW）',code:'GLW',t:['s1060','s850'],d:['客製多模光纖（200G 跑 50 公尺）、玻璃套管、MMC 連接器（Lumentum 展示）','1060nm 勝出的第二受惠者（新規格光纖）'],f:'12/1 收盤 118.2 美元｜近 1 年 +43%｜近 1 月 −4%'},
  {id:'lightera',l:5,k:'intl',name:'Lightera',t:['s1060'],d:["1060nm 新規格光纖實測有 50 公尺潛力"]},
  {id:'senko',l:5,k:'intl',name:'SENKO',t:['sSW'],d:['OCP SRMO 光纖／連接器成員','與 Lightmatter 合作可拆光纖陣列，插入損耗 <1.5 dB']},
  {id:'afl',l:5,k:'intl',name:'AFL',t:['sSW'],d:['OCP SRMO 光纖／連接器成員']},
- {id:'ezconn',l:5,k:'tw',name:'光聖',code:'6442',t:[],d:["文章只提到：英特磊 2026/5 換股取得光聖 1.75%，由買賣往來改為策略結盟", "vault：雙方結盟做 CPO 相關（見 InP 筆記）"],f:'11/24 收盤 979 元｜近 1 年 −20%｜近 1 月 −29%'},
+ {id:'ezconn',l:5,k:'tw',name:'光聖',code:'6442',t:[],d:["文章只提到：英特磊 2026/5 換股取得光聖 1.75%，由買賣往來改為策略結盟", "vault：雙方結盟做 CPO 相關（見 InP 筆記）"],f:'12/1 收盤 1,140 元｜近 1 年 −3%｜近 1 月 −7%'},
  // L6
  {id:'p_npo',l:6,k:'part',name:'VCSEL NPO 光引擎（3.2T）',t:['s850','s1060','sSW'],d:['Ligent（OCP 2026）：3.2T 矽光引擎 23W vs VCSEL 4.5W（7.2 vs 1.4 pJ/bit）','每顆 GPU 跨櫃需 9 個 3.2T 引擎：VCSEL 約 40W vs 矽光 207W → 一套 NVL576 差約 96 kW','成本（AceCamp，2m 雙向 1.6T）：VCSEL NPO 1,200–2,200 vs 矽光 2,500–3,800 美元；一套 NVL576 約 620–1,140 萬美元','VCSEL 用量是 800G 模組的 4 倍；Rubin Ultra 每個 Switch Tray 約 16 個 NPO、>300W，需獨立液冷','時程：營收最快 2H27、裝機約 2028']},
  {id:'p_sipnpo',l:6,k:'part',name:'矽光子 NPO／CPO 光引擎',t:['sSiP'],d:['NVIDIA 公開路線是矽光子（光源未公布）','Coherent ECOC 2026 的 6.4T NPO 採矽光子；中國雲 3.2T NPO 主線也是矽光','負責交換器網路與較長距離；與 VCSEL 搶跨櫃同一位置']},
  {id:'p_aoc',l:6,k:'part',name:'400G／800G VCSEL AOC',t:['s850','sAAOI'],d:['主動光纜，用於 scale-out（不是 scale-up）','800G 模組用 8 顆 VCSEL；Coherent 2023 年約出 1,000 萬顆 100G VCSEL']},
  {id:'p_alc',l:6,k:'part',name:'Credo ZeroFlap 1.6T ALC',t:['sSW'],d:["2026/10 發表：大量微型發光元件並排低速 NRZ、免 DSP", "目標 50 公尺、每端約 12W（比主動銅纜少約三成），2027 出貨", "原 Hyperlume 光源是 Micro LED；⚠️ 文章推論 50 公尺版已改 microVCSEL，會和 VCSEL NPO 直接競爭跨櫃"]},
  {id:'p_pluggable',l:6,k:'part',name:'可插拔光模組（800G／1.6T）',t:['sSiP'],d:['1.6T 可插拔 14–25W；需 DSP','現有 scale-out 主力']},
- {id:'aaoi',l:6,k:'intl',name:'AAOI（應用光電）',code:'AAOI',t:['sAAOI'],d:["台股唯一已確認的 VCSEL 產業鏈終點：全新磊晶 → 穩懋晶片 → 台表科 SMT → 環宇 PD → AAOI → Microsoft", "產品：400G/800G VCSEL AOC（scale-out）", "若 Microsoft 或 AWS 採用 VCSEL 且訂單經 AAOI，全新與穩懋最先受惠"],f:'11/24 收盤 38.7 美元｜近 1 年 +72%'},
- {id:'tsmt',l:6,k:'tw',name:'台表科',code:'6278',t:['sAAOI'],d:["AAOI VCSEL 鏈的 SMT 組裝"],f:'11/24 收盤 171 元｜近 1 年 +80%｜近 1 月 −39%｜近四季本益比 16.0'},
- {id:'bizlink',l:6,k:'tw',name:'貿聯-KY',code:'3665',t:['sSW'],d:["替 ams OSRAM 做 microVCSEL 光纖陣列整合與封裝（ECOC 2026 展示）", "OCP SRMO 整合商成員（與 Credo、正崴）；也替 Credo 做光纖與組裝", "慢而寬若提早出現，台股第一個受惠"],f:'11/24 收盤 1,570 元｜近 1 年 +2%｜近 1 月 −10%｜近四季本益比 25.1'},
- {id:'foxlink',l:6,k:'tw',name:'正崴',code:'2392',t:['sSW'],d:['OCP SRMO 整合商成員（目標 2027 共同規格）'],f:'11/24 收盤 30.5 元｜近 1 年 −17%'},
- {id:'credo',l:6,k:'intl',name:'Credo（CRDO）',code:'CRDO',t:['sSW'],d:["OCP SRMO 工作組領頭", "ZeroFlap 1.6T 主動光纜（ALC）"],f:'11/24 收盤 122.5 美元｜近 1 年 −19%'},
+ {id:'aaoi',l:6,k:'intl',name:'AAOI（應用光電）',code:'AAOI',t:['sAAOI'],d:["原文稱台股唯一已確認的 VCSEL 鏈終點（全新磊晶 → 穩懋晶片 → 台表科 SMT → 環宇 PD → AAOI → Microsoft）；⚠️ 查證只證實 全新 PD 磊晶 → 環宇 PD → AAOI，AAOI 自製 100G VCSEL", "產品：400G/800G VCSEL AOC（scale-out）", "若 Microsoft 或 AWS 採用 VCSEL 且訂單經 AAOI，全新與穩懋最先受惠"],u:["2026/11 宣布 5.5 億美元市價增資（ATM），股價約 −9%"],f:'12/1 收盤 43.8 美元｜近 1 年 +65%｜近 1 月 −37%'},
+ {id:'tsmt',l:6,k:'tw',name:'台表科',code:'6278',t:['sAAOI'],d:["AAOI VCSEL 鏈的 SMT 組裝"],f:'12/1 收盤 202 元｜近 1 年 +98%｜近 1 月 −20%｜近四季本益比 16.2'},
+ {id:'bizlink',l:6,k:'tw',name:'貿聯-KY',code:'3665',t:['sSW'],d:["替 ams OSRAM 做 microVCSEL 光纖陣列整合與封裝（ECOC 2026 展示）", "OCP SRMO 整合商成員（與 Credo、正崴）；也替 Credo 做光纖與組裝", "慢而寬若提早出現，台股第一個受惠"],f:'12/1 收盤 1,825 元｜近 1 年 +14%｜近 1 月 +12%｜近四季本益比 27.1'},
+ {id:'foxlink',l:6,k:'tw',name:'正崴',code:'2392',t:['sSW'],d:['OCP SRMO 整合商成員（目標 2027 共同規格）'],f:'12/1 收盤 31.0 元｜近 1 年 −20%'},
+ {id:'credo',l:6,k:'intl',name:'Credo（CRDO）',code:'CRDO',t:['sSW'],d:["OCP SRMO 工作組領頭", "ZeroFlap 1.6T 主動光纜（ALC）"],u:["FQ2 FY27（2026/12/1）：營收 5.4 億美元（年增 101%）、毛利率 67.6%；FQ3 指引 6.45–6.55 億", "ZeroFlap 光源官方仍只寫 microVCSEL 或 microLED"],f:'12/1 收盤 117.0 美元｜近 1 年 −32%｜近 1 月 −22%'},
  {id:'auo',l:6,k:'tw',name:'友達',code:'2409',t:['sUL'],d:["與富采（發射）、鼎元（接收 Micro PD）合作光引擎，負責整合；光源評估 Micro LED 與 Micro VCSEL"]},
  {id:'ligent',l:6,k:'intl',name:'Ligent',t:['s850'],d:["OCP 2026 展示 3.2T VCSEL 光引擎（4.5W），尚無量產日期與客戶"]},
  {id:'lightmatter',l:6,k:'intl',name:'Lightmatter',t:[],d:['與 SENKO 做可拆光纖陣列（<1.5 dB）']},
  // L7
  {id:'p_nvl576',l:7,k:'part',name:'NVL576 跨櫃 scale-up',t:['s850','s1060','sSW','sSiP'],d:["8 櫃 576 GPU；櫃寬 60cm → 8 櫃約 4.8 公尺，200G 被動銅線只到 1–2 公尺 → 跨櫃必走光", "每顆 GPU（100G、無阻塞）288 顆 VCSEL；一套約 16.6 萬顆＝5,184 個 3.2T 引擎 ≈ 1 片 6 吋晶圓", "2028 套數：NVIDIA 出貨 9.5–12.5 萬櫃、10–20% 組 8 櫃 → 1,200–3,100 套（基準約 2,000）", "2028 VCSEL 用量：全採約 1.7–3.3 億顆；只拿三成約 0.5–1.0 億；野村預估 1.28 億", "2027 年用量接近零；速率升到 200G 時顆數減半"]},
- {id:'nvidia',l:7,k:'intl',name:'NVIDIA',t:['s850','s1060','sSiP'],d:["2027 VR300 NVL576、2028 Feynman NVL1152 都是 8 櫃、跨櫃走光；光源與封裝未公開", "標準 Vera Rubin NVL72 櫃內仍走銅背板；Kyber 傳延到 2028", "NVLink：H200 900GB/s → GB200 1,800 → Vera Rubin 3,600GB/s"]},
+ {id:'nvidia',l:7,k:'intl',name:'NVIDIA',t:['s850','s1060','sSiP'],d:["2027 VR300 NVL576、2028 Feynman NVL1152 都是 8 櫃、跨櫃走光；光源與封裝未公開", "標準 Vera Rubin NVL72 櫃內仍走銅背板；Kyber 傳延到 2028", "NVLink：H200 900GB/s → GB200 1,800 → Vera Rubin 3,600GB/s"],u:["GTC Washington DC（2026/12/1）：沒有矽光、CPO、NVLink 光學或 VCSEL 的新發表（二手報導）"]},
  {id:'amd',l:7,k:'intl',name:'AMD',t:['s850','s1060'],d:["機櫃 roadmap：scale-up 走光時程同為 2027", "文章判斷 2026–28 最可能走光的是 OpenAI、AMD、Maia"]},
  {id:'msft',l:7,k:'intl',name:'Microsoft',t:['sAAOI','sUL'],d:['AAOI VCSEL AOC 的終端','MOSAIC Micro LED（與聯發科合作）；Maia 機櫃可能走光']},
  {id:'google',l:7,k:'intl',name:'Google',t:['s850'],d:['已走光但主要在 scale-out 交換器；Broadcom ASIC 客戶']},
@@ -256,8 +256,8 @@ const N = [
  {id:'cncloud',l:7,k:'cn',name:'中國雲端',t:['sSiP'],d:['3.2T NPO 已進 Beta、2H26 小批量試產；6.4T 目標 2027/9 前完成樣品','主線矽光子；VCSEL 機會主要在 3.2T']},
  // T
  {id:'p_burnin',l:8,k:'part',name:'晶圓級測試／Burn-in',t:['s850','s1060','sSW'],d:['新晶片認證約 2 年、含約 5,000 小時 burn-in；MOCVD、E-beam 設備交期約 1 年','陣列一顆壞整組報廢 → 晶圓均勻度與良率成為競爭重點','Keysight：1 萬顆晶粒的晶圓約 5.5 小時；Yelo：搬運損失約 5%、燒機約 5%','高溫磊晶設計與 burn-in 篩選能力決定供應商份額']},
- {id:'chroma',l:8,k:'test',name:'致茂',code:'2360',t:['s850','sSW'],d:['文章列為測試設備相關廠商（光電測試）'],f:'11/24 收盤 1,015 元｜近 1 年 +26%｜近 1 月 −48%｜近四季本益比 25.1'},
- {id:'fittech',l:8,k:'test',name:'惠特',code:'6706',t:['s850'],d:['文章列為雷射／晶粒測試設備相關廠商'],f:'11/24 收盤 92.9 元｜近 1 年 +17%｜近 1 月 −33%'},
+ {id:'chroma',l:8,k:'test',name:'致茂',code:'2360',t:['s850','sSW'],d:['文章列為測試設備相關廠商（光電測試）'],f:'12/1 收盤 1,290 元｜近 1 年 +64%｜近 1 月 −26%｜近四季本益比 28.1'},
+ {id:'fittech',l:8,k:'test',name:'惠特',code:'6706',t:['s850'],d:['文章列為雷射／晶粒測試設備相關廠商'],f:'12/1 收盤 104 元｜近 1 年 +13%｜近 1 月 −18%'},
  {id:'keysight',l:8,k:'test',name:'Keysight',t:[],d:['晶圓級測試：1 萬顆晶粒晶圓約 5.5 小時']},
  {id:'yelo',l:8,k:'test',name:'Yelo',t:[],d:['燒機設備；估搬運損失約 5%、燒機損失約 5%']},
  {id:'ficontec',l:8,k:'test',name:'ficonTEC',t:['sSW'],d:['光學主動對準／組裝設備；VCSEL 陣列主動對準良率優於被動']}
@@ -564,7 +564,7 @@ function fmtLine(s){ return esc(s).replace(/⚠️/g,'<span class="warn">⚠️<
 function showIntro(){
   panel.innerHTML = `
   <h1>VCSEL 光通訊供應鏈</h1>
-  <div class="sub">整理自〈VCSEL 重回光通訊（上）（下）〉vocus.cc，2026-11｜台股股價：yfinance 2026-11-24</div>
+  <div class="sub">整理自〈VCSEL 重回光通訊（上）（下）〉vocus.cc，2026-11｜股價：yfinance 2026-12-01 收盤（2026-12-02 更新）</div>
   <p>AI 機櫃從單櫃（NVL72）擴到 8 櫃（NVL576），跨櫃距離超過銅線極限（200G 被動銅線只有 1–2 公尺），scale-up 開始「光進銅退」。VCSEL（垂直共振腔面射型雷射，GaAs 材料）因為省電、成熟、GaAs 產能充裕，重新成為跨櫃光源候選，和「矽光子＋InP CW 雷射」、Micro LED 競爭。</p>
   <h2>怎麼看這張圖</h2>
   <ul>
@@ -580,8 +580,8 @@ function showIntro(){
   </ul>
   <h2>四個關鍵時間點</h2>
   <ul>
-    <li><b>2H27</b>：100G 850nm VCSEL NPO 元件開始出貨（營收最早）</li>
-    <li><b>2028</b>：NVL576 跨櫃裝機；1060nm IEEE 標準預計定案；斗山、Panasonic 等國際新產能也在此時</li>
+    <li><b>2H27</b>：100G 850nm VCSEL NPO 元件開始出貨（營收最早）；Coherent 在 ECOC 2026 也說 VCSEL NPO 2H27 開始放量</li>
+    <li><b>2028</b>：NVL576 跨櫃裝機（⚠️ NVIDIA 公開說法是 spine 層用可插拔模組，未提 VCSEL）；IEEE P802.3ds（200G 多模）約 2027/12–2028/01 出版，但目標沒有指定 1060nm</li>
     <li><b>200G</b>：高溫可靠度能否過關，決定 VCSEL 是一代題材還是長期路線</li>
     <li><b>2029–30</b>：microVCSEL 晶片對晶片（慢而寬）</li>
   </ul>
@@ -615,6 +615,7 @@ function showNode(id){
    ${n.f?`<div class="fin">${esc(n.f)}</div>`:''}
    ${ALSO[n.id]?`<h2>跨層參與</h2><ul><li><b>主要：${esc(SHORT[n.l])}</b></li>${ALSO[n.id].map(([l,r])=>`<li><b>${esc(SHORT[l])}</b>：${fmtLine(r)}</li>`).join('')}</ul>`:''}
    <h2>文章重點<span class="srcnote">原文內容</span></h2><ul>${n.d.map(x=>`<li>${fmtLine(x)}</li>`).join('')}</ul>
+   ${n.u?`<h2>近期更新<span class="srcnote">2026-12-02，非原文</span></h2><ul>${n.u.map(x=>`<li>${fmtLine(x)}</li>`).join('')}</ul>`:''}
    ${VER[n.id]?`<div class="vbox"><div class="vh">🔎 查證比對（2026-11-25）</div>${VER[n.id].map(verItem).join('')}</div>`:''}
    <h2>上游（供應給它）</h2>${grp(ups)}
    <h2>下游（它供應給）</h2>${grp(downs)}`;
