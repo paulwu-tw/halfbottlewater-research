@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VCSEL 光通訊供應鏈</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#121826; --panel2:#182033; --text:#e6ebf5; --muted:#93a0b8; --line:#26314a;
+    --tw:#34d399; --intl:#60a5fa; --cn:#f87171; --part:#fbbf24; --test:#c084fc; --accent:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0}
+  :root{--pw:494px}
+  #stage{position:absolute;inset:0 var(--pw) 0 0}
+  #topbar{position:absolute;left:12px;top:12px;right:calc(var(--pw) + 12px);display:flex;flex-wrap:wrap;gap:8px;z-index:5;pointer-events:none}
+  #topbar>*{pointer-events:auto}
+  .group{background:rgba(18,24,38,.92);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .group .lbl{font-size:12px;color:var(--muted);padding:0 4px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+  button:hover{border-color:var(--accent)}
+  button.on{background:var(--accent);color:#04121a;border-color:var(--accent);font-weight:600}
+  #panel{position:absolute;right:0;top:0;bottom:0;width:var(--pw);background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 40px;z-index:6}
+  #panel button{font-size:19.5px;padding:7px 12px}
+  #pgrip{position:absolute;top:0;bottom:0;right:calc(var(--pw) - 4px);width:8px;cursor:col-resize;z-index:7;background:transparent;transition:background .15s}
+  #pgrip:hover,body.dragging #pgrip{background:rgba(34,211,238,.45)}
+  body.dragging{cursor:col-resize;user-select:none}
+  #panel h1{font-size:27px;margin:0 0 4px}
+  #panel h2{font-size:22.5px;margin:18px 0 6px;color:var(--accent)}
+  #panel .sub{color:var(--muted);font-size:18px;margin-bottom:10px}
+  #panel ul{margin:6px 0;padding-left:18px}
+  #panel li{margin:4px 0;font-size:20.25px;line-height:1.55}
+  #panel p{font-size:20.25px;line-height:1.6;margin:6px 0}
+  .chip{display:inline-block;font-size:16.5px;padding:2px 7px;border-radius:999px;margin-right:4px;border:1px solid var(--line)}
+  .fin{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:19.5px;margin:8px 0;line-height:1.6}
+  .rel a{color:var(--text);text-decoration:none;border-bottom:1px dashed var(--muted);cursor:pointer}
+  .rel a:hover{color:var(--accent)}
+  .rel li span{color:var(--muted);font-size:18px}
+  .warn{color:#fcd34d}
+  #legend{position:absolute;left:12px;bottom:12px;z-index:5;background:rgba(18,24,38,.92);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.8}
+  #legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  .nlabel{font-size:11px;color:var(--text);background:rgba(11,15,23,.72);padding:2px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.08);white-space:nowrap;cursor:pointer;user-select:none;transition:opacity .2s}
+  .nlabel:hover{border-color:var(--accent)}
+  .nlabel.dim{opacity:.12}
+  .nlabel.sel{border-color:var(--accent);background:rgba(34,211,238,.18)}
+  .llabel{font-size:13px;font-weight:700;color:var(--accent);background:rgba(11,15,23,.8);padding:3px 10px;border-radius:8px;border:1px solid rgba(34,211,238,.35);white-space:nowrap;pointer-events:none}
+  .mlabel{font-size:12.5px;color:#fff;background:rgba(11,15,23,.82);padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.15);white-space:nowrap;cursor:pointer}
+  .mlabel:hover{border-color:var(--accent)}
+  #explodeWrap{display:none}
+  .gcard{box-sizing:border-box;width:calc(var(--ppu,3)*38px);height:calc(var(--ppu,3)*10px);background:#141b2b;border:1px solid rgba(255,255,255,.16);border-left:calc(var(--ppu,3)*1.1px) solid var(--k);border-radius:calc(var(--ppu,3)*1.2px);padding:calc(var(--ppu,3)*.7px) calc(var(--ppu,3)*1.2px);font-size:calc(var(--ppu,3)*3.4px);line-height:1.18;color:#eef2f8;font-weight:600;position:relative;cursor:pointer;pointer-events:auto;transition:opacity .15s;overflow:hidden;-webkit-font-smoothing:antialiased}
+  .gcard .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .gcard .dia{color:var(--k);margin-right:.25em;font-size:.85em}
+  .gcard .cd{position:absolute;right:calc(var(--ppu,3)*1px);bottom:calc(var(--ppu,3)*.5px);font-size:calc(var(--ppu,3)*2.6px);color:#93a0b8;font-weight:500;background:#141b2b;padding-left:.3em}
+  .gcard.sel{box-shadow:0 0 0 2px #22d3ee;background:#16283a}
+  .gcard.hov{box-shadow:0 0 0 2px #94a3b8}
+  .gcard.co .nm{-webkit-line-clamp:1}
+  .gcard.ghost{font-size:calc(var(--ppu,3)*3.0px);background:rgba(20,27,43,.45);border:1px dashed color-mix(in srgb,var(--k) 70%,transparent);border-left:calc(var(--ppu,3)*1.1px) dashed var(--k);font-weight:500;color:#cbd5e1}
+  .gcard.ghost .gtag{font-size:.68em;color:#93a0b8;margin-left:.5em;font-weight:500}
+  .gcard.ghost .role{font-size:calc(var(--ppu,3)*2.0px);color:#93a0b8;line-height:1.2;margin-top:.15em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .gcard .bd{position:absolute;left:calc(var(--ppu,3)*1.2px);bottom:calc(var(--ppu,3)*.6px);font-size:calc(var(--ppu,3)*2.3px);font-weight:600;color:var(--k);border:1px solid var(--k);border-radius:calc(var(--ppu,3)*.6px);padding:0 .35em;line-height:1.35;opacity:.9}
+  .gcard.tech{background:repeating-linear-gradient(135deg,rgba(251,191,36,.07) 0 6px,rgba(251,191,36,.02) 6px 12px);border:1.5px dashed rgba(251,191,36,.75);border-radius:999px;padding-left:calc(var(--ppu,3)*2.2px);color:#fde68a;font-weight:500;display:flex;align-items:center}
+  .gcard.tech .dia{color:#fbbf24}
+  .gcard.tech.sel{background:rgba(251,191,36,.18)}
+  .elabel{font-size:calc(var(--ppu,3)*2.2px);color:#cbd5e1;background:rgba(11,15,23,.88);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:1px 5px;white-space:nowrap;pointer-events:none}
+  .elabel.tech{color:#fde68a;border-color:rgba(251,191,36,.5)}
+  .elabel.evo{color:#e9d5ff;border-color:rgba(192,132,252,.6)}
+  .relh{font-size:18px;font-weight:700;margin:8px 0 0}
+  .srcnote{font-size:16.5px;font-weight:500;color:var(--muted);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;vertical-align:2px}
+  .vbox{margin:12px 0;padding:10px 12px;border:1px solid rgba(34,211,238,.35);border-radius:10px;background:rgba(34,211,238,.05)}
+  .vh{font-size:21px;font-weight:700;color:var(--accent);margin-bottom:6px}
+  .vitem{padding:8px 0;border-top:1px dashed var(--line);font-size:19.5px;line-height:1.6}
+  .vitem:first-of-type{border-top:none}
+  .vtag{display:inline-block;font-size:16.5px;font-weight:700;border:1px solid;border-radius:999px;padding:0 8px;margin-bottom:4px}
+  .vo{color:#cbd5e1}.vr{color:var(--text)}
+  .vs{font-size:18px;margin-top:2px}.vs a{color:var(--accent)}
+  .origlab{font-size:17.25px;color:var(--muted);margin:1px 0 2px 2px}
+  .gcard .vmark{position:absolute;right:calc(var(--ppu,3)*.8px);top:calc(var(--ppu,3)*.5px);font-size:calc(var(--ppu,3)*2.2px);opacity:.85}
+  .relh.tech{color:#fbbf24}.relh.co{color:#cbd5e1}
+  .subhead{box-sizing:border-box;width:calc(var(--ppu,3)*38px);font-size:calc(var(--ppu,3)*2.5px);font-weight:700;letter-spacing:.05em;padding-bottom:2px;pointer-events:none;white-space:nowrap}
+  .subhead.tech{color:#fbbf24;border-bottom:1px dashed rgba(251,191,36,.55)}
+  .subhead.co{color:#cbd5e1;border-bottom:1px solid rgba(203,213,225,.35)}
+  #search{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px;width:200px;font-family:inherit}
+  #search:focus{outline:none;border-color:var(--accent)}
+  #hint{position:absolute;right:calc(var(--pw) + 12px);bottom:12px;z-index:5;font-size:12px;color:var(--muted);background:rgba(18,24,38,.85);padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+  @media (max-width:820px){
+    #stage{inset:0 0 45vh 0}
+    #panel{top:auto;height:45vh;width:100%;border-left:none;border-top:1px solid var(--line)}
+    #topbar{right:12px}
+    #hint{display:none}
+    #pgrip{display:none}
+    #legend{bottom:calc(45vh + 12px)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="topbar">
+    <div class="group">
+      <span class="lbl">視圖</span>
+      <button id="vGraph" class="on">供應鏈 3D 圖</button>
+      <button id="vModule">NPO 光引擎拆解</button>
+    </div>
+    <div class="group" id="searchWrap">
+      <input id="search" list="nodeList" placeholder="搜尋：穩懋、3105、Coherent…" autocomplete="off"><datalist id="nodeList"></datalist>
+    </div>
+    <div class="group" id="techWrap">
+      <button id="techBtn">◆ 只看技術鏈</button>
+    </div>
+    <div class="group" id="scenarioWrap">
+      <span class="lbl">情境</span>
+      <button data-s="all" class="on">全部</button>
+      <button data-s="sAAOI">AAOI 鏈（部分證實）</button>
+      <button data-s="s850">850nm 勝出</button>
+      <button data-s="s1060">1060nm 勝出</button>
+      <button data-s="sSW">慢而寬（microVCSEL）</button>
+      <button data-s="sSiP">矽光子＋CW 勝出</button>
+      <button data-s="sUL">Micro LED</button>
+    </div>
+    <div class="group" id="explodeWrap">
+      <span class="lbl">拆解程度</span>
+      <button id="btnAsm">組裝</button><input id="explode" type="range" min="0" max="100" value="85"><button id="btnExp">展開</button>
+    </div>
+  </div>
+  <div id="legend"></div>
+  <div id="hint">滑過卡片看上下游・點選鎖定・拖曳旋轉・滾輪縮放・右鍵平移</div>
+  <div id="panel"></div>
+  <div id="pgrip" title="拖曳調整寬度（雙擊還原）"></div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ------------------------------------------------------------------
+   資料：整理自〈VCSEL 重回光通訊（上）（下）〉（vocus.cc，2026-11）
+   台股收盤價為 yfinance 2026-11-24；⚠️ 標示者為文章推論或未證實
+------------------------------------------------------------------- */
+const LAYERS = [
+  {name:'L0 原料・基板', y:50},
+  {name:'L1 磊晶', y:37},
+  {name:'L2 晶片設計・製造（代工／IDM）', y:24},
+  {name:'L3 光電元件', y:11},
+  {name:'L4 電子 IC・介面', y:-2},
+  {name:'L5 光學・光纖・連接', y:-15},
+  {name:'L6 光引擎・模組・線纜・組裝', y:-28},
+  {name:'L7 系統・終端客戶', y:-41},
+  {name:'T 測試・可靠度（跨層）', y:17, x:62}
+];
+const KIND = {
+  tw:{c:0x34d399,css:'--tw',n:'台股'},
+  intl:{c:0x60a5fa,css:'--intl',n:'國際廠'},
+  cn:{c:0xf87171,css:'--cn',n:'中國廠'},
+  part:{c:0xfbbf24,css:'--part',n:'零組件／技術節點'},
+  test:{c:0xc084fc,css:'--test',n:'測試設備'}
+};
+const SCN = {
+  all:'全部節點',
+  sAAOI:'台股目前唯一已確認的 VCSEL 鏈：全新磊晶 → 穩懋晶片 → 台表科 SMT → 環宇 PD → AAOI → Microsoft（400G/800G AOC，屬 scale-out）',
+  s850:'200G 沿用 850nm：受惠 Broadcom、Coherent；台股先看全新、穩懋，宏捷科、光環要等美廠釋出第二供應商',
+  s1060:'200G 改 1060nm：最受惠 Lumentum、其次康寧（新光纖）；台股看穩懋（若 Lumentum 委外）、全新／英特磊（若 Coherent 外購磊晶）；光環、富采、宏捷科爭第二來源',
+  sSW:'慢而寬（microVCSEL 二維陣列）提早出現：先受惠 Credo、ams OSRAM；台股看貿聯（ams OSRAM 組裝）、穩懋（PicoJool 代工）、晶智達',
+  sSiP:'VCSEL 200G 過不了關、矽光子接手：受惠 InP CW 雷射與磊晶，台股機會轉向聯亞、全新（InP）、光環（CW 代工）、環宇（PD／CW）',
+  sUL:'Micro LED 超短距（2H28 前不放量）：富采、鼎元、友達合作光引擎；Microsoft MOSAIC'
+};
+
+const N = [
+ // L0
+ {id:'sub_gaas',l:0,k:'part',name:'GaAs 砷化鎵基板',t:['s850','s1060','sSW','sAAOI'],d:['VCSEL（650–1,200nm，涵蓋 850／1060nm）用的基板','相對 InP，GaAs 產能充裕；文章估一套 NVL576 只需約 1 片 6 吋晶圓','鎵價兩年約漲 6 倍（英特磊把原料備貨由 1–2 年拉到 5–6 年）']},
+ {id:'sub_inp',l:0,k:'part',name:'InP 磷化銦基板',t:['sSiP'],d:['CW 雷射、EML、1310／1550nm 光源與 InGaAs PD 的基板','住友電工、AXT 各占全球 40% 以上；多數仍是 2–4 吋','中國 2025 年把 InP 基板列入出口管制，2026/6 首批放行；是矽光子路線的最大瓶頸','擴產需 1–2 年']},
+ {id:'sub_gan',l:0,k:'part',name:'GaN／藍寶石基板',t:['sUL'],d:['Micro LED（藍光）用','需要專用設備，不能和 GaAs／InP 共線；GaN 與藍寶石晶格差約 16%']},
+ {id:'sumitomo',l:0,k:'intl',name:'住友電工',t:['sSiP'],d:['InP 基板龍頭之一，基板優先自用做雷射','英特磊 2025 年最大供應商（占進貨 45%）；2026/5 黃金週停工維修造成英特磊 Q2 營收下滑','聯亞與住友簽 2026–2030 基板長約（vault InP 筆記）']},
+ {id:'axt',l:0,k:'intl',name:'AXT（AXTI）',code:'AXTI',t:['sSiP'],d:['InP 基板，產能在中國 → 每批出貨要中國商務部許可','全新 10 月已付預付款鎖 2027 上半年基板；環宇目前 InP 基板以 AXT 為主'],f:'11/24 收盤 38.0 美元｜近 1 年 +307%'},
+ {id:'freiberger',l:0,k:'intl',name:'Freiberger（德）',t:['sSiP'],d:['德國基板商，已開始供英特磊 InP（約占其 InP 基板 5%）','全新也透過德系供應商分散來源']},
+ // L1
+ {id:'vpec',l:1,k:'tw',name:'全新',code:'2455',t:['s850','s1060','sAAOI','sSiP'],d:["III-V 磊晶專業代工（MOCVD），不做後段、不與客戶競爭", "GaAs 無線通訊磊晶營收 2021 年起全球第一（客戶 Qorvo、Skyworks、Broadcom、高通、立積）", "光電子：400G GaAs VCSEL 磊晶 2026Q2 由美系客戶量產；800G、1.6T VCSEL 多家開發中", "InP：800G PD 量產、200G PD 2027Q1 放量（可占 PD 營收五成以上）；CW 雷射磊晶供古河、環宇；Lumentum 送樣 100mW+ CW 與泵浦雷射；EML 預計 2027H1 放量", "1–10 月光電子前三大客戶：古河、環宇、Broadcom", "MOCVD 67 台（64 台可在 GaAs／InP 間切換），2027Q3 增至 69 台；切換 2 天，但每台客戶認證至少一季", "2025 營收 33.80 億、EPS 2.97；Q3 營收 13.42 億（單季新高），10 月光電子占 49.7%", "InP 基板庫存可撐到 2027Q1 底；7–10 月客戶自帶基板約占光電子兩成"],f:'11/24 收盤 298.5 元｜近 1 年 +118%｜近 1 月 −36%｜近四季本益比 60.1'},
+ {id:'iet',l:1,k:'tw',name:'英特磊（IET-KY）',code:'4971',t:['s1060','sSiP'],d:["分子束磊晶（MBE）代工，工廠全在美國德州；全球專業 MBE 代工只剩 IQE 和英特磊", "文章稱商用 200G InP PD 磊晶市占約六成，供應全球四大光電廠中的三家", "唯一用量產型 MBE 做 VCSEL；100G GaAs VCSEL 為主力，200G VCSEL 正受客戶深度驗證", "最大客戶 E 公司占 2025 營收 26%；⚠️ 玉山投顧列為 Coherent，公司未證實", "2026/5 換股取得光聖 1.75%（新股約占股本 15.26%，有稀釋）", "2025 營收 10.79 億、EPS 1.65；2026H1 EPS 2.31；新廠 2027Q1 啟用，一半以上做 InP"],f:'11/24 收盤 300.5 元｜近 1 年 +89%｜近 1 月 −34%｜近四季本益比 58.6'},
+ {id:'iqe',l:1,k:'intl',name:'IQE（英）',t:['s850'],d:['MOCVD 磊晶大廠，VCSEL 磊晶供應商','宏捷科 850nm VCSEL 的磊晶來源']},
+ {id:'landmark',l:1,k:'tw',name:'聯亞',code:'3081',t:['sSiP'],d:['InP 磊晶＋CW 雷射；矽光子路線的台股核心','公開說明書列有 GaAs VCSEL 磊晶，2025 開發 200G PAM4 VCSEL，但無大量出貨證據','CW 雷射後段委託光環代工（2026/6 起出貨）','vault：Q3 毛利率 58.6%、美系客戶 4 年長約、產能 2027／2028 各 2.5 倍'],f:'11/24 收盤 1,525 元｜近 1 年 +279%｜近 1 月 −39%｜近四季本益比 97.2'},
+ {id:'ennostar',l:1,k:'tw',name:'富采',code:'3714',t:['sUL','s1060','sSW'],d:["晶電＋隆達控股；LED 磊晶到模組，本業連年虧損（2025 EPS −3.69）", "光通訊同時開發 Micro LED、VCSEL、CW-DFB 三種光源", "1060nm Micro VCSEL 因客戶要求提前、已送樣洽談 design-in（DIGITIMES 2026/10）", "與友達、鼎元合作光引擎：富采發射端、鼎元接收端 Micro PD、友達整合", "CW-DFB 用 E-beam 年底裝機，目標 2027 年底通過驗證；文章研判 2027 年前光通訊貢獻有限"],f:'11/24 收盤 73.1 元｜近 1 年 +37%｜近 1 月 −33%'},
+ // L2
+ {id:'win',l:2,k:'tw',name:'穩懋',code:'3105',t:['s850','s1060','sSW','sAAOI'],d:["純 GaAs 晶圓代工，2024 全球市占 59%；月產能 43,000 片 6 吋、稼動率約 65% → VCSEL 放量不會讓 GaAs 吃緊", "Lumentum 3D 感測 VCSEL 代工 → 若 1060nm 勝出且 Lumentum 委外，路徑最短、絕對增量最大", "PicoJool 200G VCSEL（>37GHz，規劃 2027 初量產）與 32×50G microVCSEL 的代工夥伴；文章稱是台廠中最接近 microVCSEL 量產者（但設計在 PicoJool，穩懋賺代工費）", "已完成背面出光高速 VCSEL，下一步是銅柱覆晶 VCSEL 陣列", "AI 營收以光模組 Driver IC 為主，2026 起 PD 帶動；EML 已量產；CW 雷射 2027–28 才有貢獻", "Q3 營收 58.58 億、合併毛利率 37.4%、EPS 4.55（含權益法 6.84 億，持有聯茂 23.75%）", "拖累：農牧子公司 H1 虧 6.41 億；私募最多 4,000 萬股（約 9.4%）尚未洽定"],f:'11/24 收盤 449 元｜近 1 年 +270%｜近 1 月 −9%｜近四季本益比 42.7'},
+ {id:'awsc',l:2,k:'tw',name:'宏捷科',code:'8086',t:['s850','s1060'],d:["GaAs 代工全球第二（16%），中美晶集團；手機 PA 約七成、Wi-Fi 二成多", "850nm 100G VCSEL 2023 年出貨，約占營收 2%，磊晶來自 IQE", "與客戶共同開發 940nm、1060nm；無具名 VCSEL 設計客戶、尚未見覆晶陣列", "GaAs PD 最快 2027 底–2028 初量產，InP PD 再晚約半年；8 月通過約 28 億無塵室資本支出", "2026 前三季營收 37.83 億（+32%）；無人機 Wi-Fi PA 年增 195%"],f:'11/24 收盤 88.7 元｜近 1 年 −7%｜近 1 月 −25%｜近四季本益比 17.1'},
+ {id:'truelight',l:2,k:'tw',name:'光環',code:'3234',t:['s850','s1060','sSiP'],d:["1997 年起做 VCSEL；自有 MOCVD（6 台）、4 吋 VCSEL 產線，磊晶到 TO／OSA／AOC 一條龍", "光通訊本業以 850nm VCSEL 為主（1G–112G，年出貨約百萬顆）；112G 已送 400G/800G 樣品", "1060nm VCSEL 預計 2027 量產 → 若客戶要 Lumentum 以外第二來源，相對增幅最大", "代工：矽光子用 CW 雷射（客戶聯亞提供磊晶片），2026/6 開始出貨", "以 2026/12 為基準，2027 底產能擴到 3 倍；7 月才單月轉盈，Q3 營收 3.26 億（+116%）", "文章觀察點：年底 1060nm 樣品若是背面出光、可覆晶的二維陣列，代表往 microVCSEL 走"],f:'11/24 收盤 108 元｜近 1 年 +206%｜近 1 月 −36%｜尚未獲利'},
+ {id:'gcs',l:2,k:'tw',name:'環宇-KY',code:'4991',t:['sAAOI','sSiP'],d:["美國加州 4 吋化合物半導體廠；自有品牌以 InP PD 為主", "100G PD 市占約七成（麥格理估 2025 出貨 >1.7 億顆）；200G PD 已量產、全球通過認證僅三家", "AAOI VCSEL 鏈的光偵測器供應商；曾量產 AOC 用 VCSEL（終端 Google、Microsoft），未揭露營收", "客戶：中國占 73%（2026H1）；非中系含 Lumentum、Coherent、AOI", "CW 雷射 70mW 已小量出貨、100mW 可靠度測試中；2027 起貢獻", "美國 8 月限制中國光模組 → 非中系客戶要換掉中國 PD，對環宇是機會"],f:'11/24 收盤 257.5 元｜近 1 年 +63%｜近 1 月 −38%｜近四季本益比 58.0'},
+ {id:'picojool',l:2,k:'intl',name:'PicoJool',t:['sSW','s850'],d:['VCSEL 設計公司（新創）：200G VCSEL 頻寬 >37GHz 已送樣、規劃 2027 初量產','32×50G NRZ microVCSEL','製造夥伴：穩懋']},
+ {id:'lumentum',l:2,k:'intl',name:'Lumentum（LITE）',code:'LITE',t:['s1060','sSW','sSiP'],d:["IDM，自有 GaAs 產線；與 Coherent 合計約占 IDM VCSEL 市場 80%", "主推 1060nm（較長距離、需新規格光纖）；OFC 2026 展示 1060nm VCSEL 陣列與 ASIC 共同封裝", "EML 供給比需求短缺 30% 以上", "預期光學 scale-up 2028 年部署；現有 XPU 不會回頭加裝 NPO", "3D 感測 VCSEL 由穩懋代工"],f:'11/24 收盤 544.4 美元｜近 1 年 +82%'},
+ {id:'coherent',l:2,k:'intl',name:'Coherent（COHR）',code:'COHR',t:['s850','s1060','sSiP'],d:["IDM（前 Finisar）；850nm 與 1060nm 都布局 → 受波長結果影響最小", "NVIDIA 約占其光模組營收五成", "時程：VCSEL 陣列量產 1H27、覆晶背面出光陣列 2H27、VCSEL NPO 2028 初、晶片對晶片 2029–30", "32×50G NRZ 陣列已展示約 1 pJ/bit；ECOC 2026 的 6.4T NPO 則採矽光子", "InP 是最大產能限制，正轉 6 吋"],f:'11/24 收盤 215.8 美元｜近 1 年 +42%'},
+ {id:'broadcom',l:2,k:'intl',name:'Broadcom（AVGO）',code:'AVGO',t:['s850'],d:["850nm VCSEL NPO 先行者：3.2T 光引擎＝4 組 1×8 VCSEL＋4 組 PD 陣列、<4W、約 1 pJ/bit、19×19mm", "200G 路線仍沿用 850nm，但標準 OM4 只跑 30 公尺；200G VCSEL 晶片內建 DSP、使用溫度設 60°C", "唯一在法說主動把 VCSEL 列為擴產目標的廠商", "但 CEO Hock Tan：XPU 客戶 200G、甚至 400G SerDes 世代很可能仍用銅；CPO「不是今年，也可能不是明年」", "ASIC 客戶：Google、Meta、OpenAI"],f:'11/24 收盤 313.5 美元｜近 1 年 −16%'},
+ {id:'amsosram',l:2,k:'intl',name:'ams OSRAM',t:['sSW'],d:["microVCSEL 先行者：pitch 25µm（一般 VCSEL 約 250µm）", "ECOC 2026 與貿聯展示薄膜 microVCSEL 陣列，32G 下約 0.25 pJ/bit", "OCP SRMO 工作組中唯一具名的發光元件供應商"]},
+ {id:'trumpf',l:2,k:'intl',name:'TRUMPF',t:['s850'],d:['與 Coherent 供應 100G VCSEL 給 400G/800G 短距模組與 AOC']},
+ {id:'furukawa',l:2,k:'intl',name:'古河電工',t:['s1060','sSiP'],d:["開發 1060nm 單模 VCSEL NPO", "全新 CW 雷射磊晶的最大客戶"]},
+ {id:'hisilicon',l:2,k:'cn',name:'海思',t:[],d:["850nm 3.2T VCSEL NPO 原型，走中國自有供應鏈"]},
+ {id:'zonghui',l:2,k:'cn',name:'縱慧芯光',t:[],d:['2019 華為被斷 Lumentum VCSEL 後扶植','累計出貨 2024/6 約 2.5 億顆、2026/11 超過 9 億顆；11 月開始 IPO 輔導']},
+ {id:'jingzhida',l:2,k:'tw',name:'晶智達（未上市）',t:['sSW'],d:["晶電 VCSEL 內部創業；小功率手機近接 VCSEL，台灣市占約三成排第二（第一為光環）", "押注慢而寬：研發重心 Micro VCSEL 陣列；2026/9 增資 3.4 億（國發基金等參與）", "⚠️ 風險：NVIDIA 研究員說慢而寬每顆 GPU 需約 2,304 條光纖，因成本暫停評估"]},
+ {id:'tyntek',l:2,k:'tw',name:'鼎元',code:'2426',t:['sUL'],d:['與富采、友達合作光引擎，負責接收端 Micro PD'],f:'11/24 收盤 60.5 元｜近 1 年 +297%｜近四季本益比 96.0'},
+ // L3
+ {id:'p_vcsel850',l:3,k:'part',name:'850nm VCSEL（100G）',t:['s850','sAAOI'],d:['最成熟：400G/800G 多模模組已出貨多年；可用現有 OM4 光纖','第一個進 scale-up 的候選：元件 2H27 出貨、系統 2028 初裝機','100G 已成熟 → 台廠之間差異有限，200G 才拉開差距']},
+ {id:'p_vcsel200',l:3,k:'part',name:'200G VCSEL',t:['s850','s1060','sSW'],d:['頻寬需 >35GHz；速度越快電流越大、越熱、老化越快','ECOC 2026：850nm 老化測試 1,600 小時失效；Broadcom 標示 60°C＋TEC 控溫','公開的 200G 傳輸靠 DSP 才能跑 60 公尺以上 → 若 DSP 回來，省電優勢縮小','⚠️ 關鍵勝負手：若 200G 過不了關，快而窄由矽光子接手，台廠受惠停在 100G']},
+ {id:'p_vcsel1060',l:3,k:'part',name:'1060nm VCSEL',t:['s1060'],d:["距離較長，但需新規格光纖（Lightera 實測 50 公尺潛力）", "IEEE 提案尚未通過，標準預計 2028；若採用，VCSEL 廠要重驗證、資料中心要重佈線", "元大認為 200G 改 1060nm；但 Broadcom 200G 仍是 850nm", "接收端需含 InGaAs 的 PD → 對全新、英特磊加分"]},
+ {id:'p_microvcsel',l:3,k:'part',name:'microVCSEL 二維陣列（慢而寬）',t:['sSW'],d:['單通道放慢到 32–50G NRZ、通道數拉到數百 → 省 SerDes、DSP 與錯誤更正','密度：32G／50µm pitch 約 6.4 Tb/s/mm²，矽光微環約 0.5–1','良率挑戰：256 顆陣列單顆 99.9% → 整組約 77%（文章估）；一顆壞整組不能用','時程：AOC 最快 2027、晶片對晶片 2029–30；Chris Cole 估量產封裝還要 4–6 年','價值轉向二維陣列、晶圓級測試與高密度光纖，VCSEL 晶粒占比下降']},
+ {id:'p_cw',l:3,k:'part',name:'CW 雷射（InP）',t:['sSiP'],d:['矽光子的外部光源（每顆約 280mW）','矽晶片只負責導光與調變，光源仍是 InP → InP 產能是瓶頸','可靠度測試一週期 >5,000 小時，單次認證約半年']},
+ {id:'p_eml',l:3,k:'part',name:'EML',t:['sSiP'],d:['可插拔長距模組主力光源','Lumentum EML 短缺 >30%；全新 EML 2027H1 放量、穩懋已量產長距']},
+ {id:'p_pd',l:3,k:'part',name:'光偵測器 PD／PD 陣列',t:['s850','s1060','sAAOI','sSiP','sUL'],d:['850nm 用 GaAs PD；1060nm 與 1310nm 以上需 InGaAs（InP 基板）','NPO 3.2T 引擎含 4 組 PD 陣列','單價：100G 約 0.3 美元 → 200G 2 美元以上（麥格理）']},
+ {id:'p_microled',l:3,k:'part',name:'Micro LED',t:['sUL'],d:['每通道 2–4 Gbps、約 10 公尺；TrendForce：2H28 前不會明顯放量','Microsoft MOSAIC：2 Gbps/通道，800G 需 20×20 陣列，目標 2027 底商用','Credo 分級：紅光 µLED 約 2 公尺、藍光約 10 公尺、µVCSEL 約 50 公尺']},
+ {id:'p_sipho',l:3,k:'part',name:'矽光子 PIC',t:['sSiP'],d:['由矽晶圓廠（如台積電）製造；III-V 不能和矽共線','已在 1.6T 量產 200G、展示 400G → VCSEL 200G 的直接對手']},
+ // L4
+ {id:'p_driver',l:4,k:'part',name:'線性 Driver／TIA',t:['s850','s1060','sSW'],d:['NPO 免 DSP：光引擎只需 VCSEL、PD、線性 driver 與 TIA','THine 免 DSP driver／TIA 目前 64G，128G 版 2027 才送樣','穩懋 AI 營收目前以光模組 Driver IC 為主']},
+ {id:'p_dsp',l:4,k:'part',name:'DSP',t:['sSiP'],d:['可插拔模組離主晶片遠，電訊號衰減 8–16 dB → 需 DSP 修復','NPO 把光引擎放在主晶片旁 1.5–6.5 公分，衰減降到 2–7 dB → SerDes 直驅、模組耗電約減半','200G VCSEL 若需要 DSP，VCSEL 省電優勢縮小']},
+ {id:'thine',l:4,k:'intl',name:'THine（日）',t:['s850'],d:['免 DSP 的 driver 與 TIA；128G 版 2027 送樣']},
+ {id:'p_serdes',l:4,k:'part',name:'主晶片 SerDes（GPU／XPU／交換器）',t:['s850','s1060','sSW'],d:['200G SerDes 可和 200G VCSEL 一對一對接；32 通道由 3.2T 升到 6.4T','長期：XPU 內部低速訊號可經 UCIe 直接送 VCSEL（CPO）','銅線 SerDes 約 5 pJ/bit；1.6T 可插拔 14–25W']},
+ // L5
+ {id:'p_lens',l:5,k:'part',name:'塑膠透鏡陣列',t:['s850','s1060'],d:['把光導入多模光纖；銅線架構沒有的新零件','對準容差約 10µm（廠商說法）；多模轉單模對準要嚴 5 倍、封裝成本至少 5 倍']},
+ {id:'p_socket',l:5,k:'part',name:'NPO 免焊插座',t:['s850','s1060'],d:['TE 等已推出 NPO 插座','Open CPX 插座規格以每通道 200G 為基礎，單一插座最高 7.2T','長期 CPO 化後插座需求減少']},
+ {id:'te',l:5,k:'intl',name:'TE Connectivity',t:['s850'],d:['NPO 插座供應商']},
+ {id:'p_mmf',l:5,k:'part',name:'多模光纖（OM4／客製）',t:['s850','s1060','sAAOI'],d:['800G 多模模組：8 對（16 芯）MPO-16、OM4 約 100 公尺','200G 在標準 OM4 只跑 30 公尺，50 公尺需康寧客製光纖','1060nm 需要新規格光纖']},
+ {id:'p_mcf',l:5,k:'part',name:'多芯光纖',t:['sSW'],d:['1,024 顆 XPU 叢集約需 13 萬條光纖；改 4 芯後每個交換器櫃仍約 8,000 條','OCP 2026：可能是下一個十年的技術']},
+ {id:'p_conn',l:5,k:'part',name:'MPO／MMC 連接器',t:['s850','s1060','sSW'],d:['NVIDIA Quantum-X Photonics：4U、144 個 800G 埠、144 個 MPO','慢而寬的瓶頸從功耗轉到光纖與連接器']},
+ {id:'corning',l:5,k:'intl',name:'康寧（GLW）',code:'GLW',t:['s1060','s850'],d:['客製多模光纖（200G 跑 50 公尺）、玻璃套管、MMC 連接器（Lumentum 展示）','1060nm 勝出的第二受惠者（新規格光纖）'],f:'11/24 收盤 108.3 美元｜近 1 年 +32%'},
+ {id:'lightera',l:5,k:'intl',name:'Lightera',t:['s1060'],d:["1060nm 新規格光纖實測有 50 公尺潛力"]},
+ {id:'senko',l:5,k:'intl',name:'SENKO',t:['sSW'],d:['OCP SRMO 光纖／連接器成員','與 Lightmatter 合作可拆光纖陣列，插入損耗 <1.5 dB']},
+ {id:'afl',l:5,k:'intl',name:'AFL',t:['sSW'],d:['OCP SRMO 光纖／連接器成員']},
+ {id:'ezconn',l:5,k:'tw',name:'光聖',code:'6442',t:[],d:["文章只提到：英特磊 2026/5 換股取得光聖 1.75%，由買賣往來改為策略結盟", "vault：雙方結盟做 CPO 相關（見 InP 筆記）"],f:'11/24 收盤 979 元｜近 1 年 −20%｜近 1 月 −29%'},
+ // L6
+ {id:'p_npo',l:6,k:'part',name:'VCSEL NPO 光引擎（3.2T）',t:['s850','s1060','sSW'],d:['Ligent（OCP 2026）：3.2T 矽光引擎 23W vs VCSEL 4.5W（7.2 vs 1.4 pJ/bit）','每顆 GPU 跨櫃需 9 個 3.2T 引擎：VCSEL 約 40W vs 矽光 207W → 一套 NVL576 差約 96 kW','成本（AceCamp，2m 雙向 1.6T）：VCSEL NPO 1,200–2,200 vs 矽光 2,500–3,800 美元；一套 NVL576 約 620–1,140 萬美元','VCSEL 用量是 800G 模組的 4 倍；Rubin Ultra 每個 Switch Tray 約 16 個 NPO、>300W，需獨立液冷','時程：營收最快 2H27、裝機約 2028']},
+ {id:'p_sipnpo',l:6,k:'part',name:'矽光子 NPO／CPO 光引擎',t:['sSiP'],d:['NVIDIA 公開路線是矽光子（光源未公布）','Coherent ECOC 2026 的 6.4T NPO 採矽光子；中國雲 3.2T NPO 主線也是矽光','負責交換器網路與較長距離；與 VCSEL 搶跨櫃同一位置']},
+ {id:'p_aoc',l:6,k:'part',name:'400G／800G VCSEL AOC',t:['s850','sAAOI'],d:['主動光纜，用於 scale-out（不是 scale-up）','800G 模組用 8 顆 VCSEL；Coherent 2023 年約出 1,000 萬顆 100G VCSEL']},
+ {id:'p_alc',l:6,k:'part',name:'Credo ZeroFlap 1.6T ALC',t:['sSW'],d:["2026/10 發表：大量微型發光元件並排低速 NRZ、免 DSP", "目標 50 公尺、每端約 12W（比主動銅纜少約三成），2027 出貨", "原 Hyperlume 光源是 Micro LED；⚠️ 文章推論 50 公尺版已改 microVCSEL，會和 VCSEL NPO 直接競爭跨櫃"]},
+ {id:'p_pluggable',l:6,k:'part',name:'可插拔光模組（800G／1.6T）',t:['sSiP'],d:['1.6T 可插拔 14–25W；需 DSP','現有 scale-out 主力']},
+ {id:'aaoi',l:6,k:'intl',name:'AAOI（應用光電）',code:'AAOI',t:['sAAOI'],d:["台股唯一已確認的 VCSEL 產業鏈終點：全新磊晶 → 穩懋晶片 → 台表科 SMT → 環宇 PD → AAOI → Microsoft", "產品：400G/800G VCSEL AOC（scale-out）", "若 Microsoft 或 AWS 採用 VCSEL 且訂單經 AAOI，全新與穩懋最先受惠"],f:'11/24 收盤 38.7 美元｜近 1 年 +72%'},
+ {id:'tsmt',l:6,k:'tw',name:'台表科',code:'6278',t:['sAAOI'],d:["AAOI VCSEL 鏈的 SMT 組裝"],f:'11/24 收盤 171 元｜近 1 年 +80%｜近 1 月 −39%｜近四季本益比 16.0'},
+ {id:'bizlink',l:6,k:'tw',name:'貿聯-KY',code:'3665',t:['sSW'],d:["替 ams OSRAM 做 microVCSEL 光纖陣列整合與封裝（ECOC 2026 展示）", "OCP SRMO 整合商成員（與 Credo、正崴）；也替 Credo 做光纖與組裝", "慢而寬若提早出現，台股第一個受惠"],f:'11/24 收盤 1,570 元｜近 1 年 +2%｜近 1 月 −10%｜近四季本益比 25.1'},
+ {id:'foxlink',l:6,k:'tw',name:'正崴',code:'2392',t:['sSW'],d:['OCP SRMO 整合商成員（目標 2027 共同規格）'],f:'11/24 收盤 30.5 元｜近 1 年 −17%'},
+ {id:'credo',l:6,k:'intl',name:'Credo（CRDO）',code:'CRDO',t:['sSW'],d:["OCP SRMO 工作組領頭", "ZeroFlap 1.6T 主動光纜（ALC）"],f:'11/24 收盤 122.5 美元｜近 1 年 −19%'},
+ {id:'auo',l:6,k:'tw',name:'友達',code:'2409',t:['sUL'],d:["與富采（發射）、鼎元（接收 Micro PD）合作光引擎，負責整合；光源評估 Micro LED 與 Micro VCSEL"]},
+ {id:'ligent',l:6,k:'intl',name:'Ligent',t:['s850'],d:["OCP 2026 展示 3.2T VCSEL 光引擎（4.5W），尚無量產日期與客戶"]},
+ {id:'lightmatter',l:6,k:'intl',name:'Lightmatter',t:[],d:['與 SENKO 做可拆光纖陣列（<1.5 dB）']},
+ // L7
+ {id:'p_nvl576',l:7,k:'part',name:'NVL576 跨櫃 scale-up',t:['s850','s1060','sSW','sSiP'],d:["8 櫃 576 GPU；櫃寬 60cm → 8 櫃約 4.8 公尺，200G 被動銅線只到 1–2 公尺 → 跨櫃必走光", "每顆 GPU（100G、無阻塞）288 顆 VCSEL；一套約 16.6 萬顆＝5,184 個 3.2T 引擎 ≈ 1 片 6 吋晶圓", "2028 套數：NVIDIA 出貨 9.5–12.5 萬櫃、10–20% 組 8 櫃 → 1,200–3,100 套（基準約 2,000）", "2028 VCSEL 用量：全採約 1.7–3.3 億顆；只拿三成約 0.5–1.0 億；野村預估 1.28 億", "2027 年用量接近零；速率升到 200G 時顆數減半"]},
+ {id:'nvidia',l:7,k:'intl',name:'NVIDIA',t:['s850','s1060','sSiP'],d:["2027 VR300 NVL576、2028 Feynman NVL1152 都是 8 櫃、跨櫃走光；光源與封裝未公開", "標準 Vera Rubin NVL72 櫃內仍走銅背板；Kyber 傳延到 2028", "NVLink：H200 900GB/s → GB200 1,800 → Vera Rubin 3,600GB/s"]},
+ {id:'amd',l:7,k:'intl',name:'AMD',t:['s850','s1060'],d:["機櫃 roadmap：scale-up 走光時程同為 2027", "文章判斷 2026–28 最可能走光的是 OpenAI、AMD、Maia"]},
+ {id:'msft',l:7,k:'intl',name:'Microsoft',t:['sAAOI','sUL'],d:['AAOI VCSEL AOC 的終端','MOSAIC Micro LED（與聯發科合作）；Maia 機櫃可能走光']},
+ {id:'google',l:7,k:'intl',name:'Google',t:['s850'],d:['已走光但主要在 scale-out 交換器；Broadcom ASIC 客戶']},
+ {id:'meta',l:7,k:'intl',name:'Meta',t:['s850'],d:['Broadcom 客戶；公布的櫃內架構仍是銅背板']},
+ {id:'openai',l:7,k:'intl',name:'OpenAI',t:['s850'],d:["Broadcom 客戶；文章判斷 2026–28 最可能走光的機櫃之一"]},
+ {id:'aws',l:7,k:'intl',name:'AWS',t:['sAAOI'],d:['若 AWS 採用 VCSEL 且經 AAOI，全新、穩懋受惠']},
+ {id:'cncloud',l:7,k:'cn',name:'中國雲端',t:['sSiP'],d:['3.2T NPO 已進 Beta、2H26 小批量試產；6.4T 目標 2027/9 前完成樣品','主線矽光子；VCSEL 機會主要在 3.2T']},
+ // T
+ {id:'p_burnin',l:8,k:'part',name:'晶圓級測試／Burn-in',t:['s850','s1060','sSW'],d:['新晶片認證約 2 年、含約 5,000 小時 burn-in；MOCVD、E-beam 設備交期約 1 年','陣列一顆壞整組報廢 → 晶圓均勻度與良率成為競爭重點','Keysight：1 萬顆晶粒的晶圓約 5.5 小時；Yelo：搬運損失約 5%、燒機約 5%','高溫磊晶設計與 burn-in 篩選能力決定供應商份額']},
+ {id:'chroma',l:8,k:'test',name:'致茂',code:'2360',t:['s850','sSW'],d:['文章列為測試設備相關廠商（光電測試）'],f:'11/24 收盤 1,015 元｜近 1 年 +26%｜近 1 月 −48%｜近四季本益比 25.1'},
+ {id:'fittech',l:8,k:'test',name:'惠特',code:'6706',t:['s850'],d:['文章列為雷射／晶粒測試設備相關廠商'],f:'11/24 收盤 92.9 元｜近 1 年 +17%｜近 1 月 −33%'},
+ {id:'keysight',l:8,k:'test',name:'Keysight',t:[],d:['晶圓級測試：1 萬顆晶粒晶圓約 5.5 小時']},
+ {id:'yelo',l:8,k:'test',name:'Yelo',t:[],d:['燒機設備；估搬運損失約 5%、燒機損失約 5%']},
+ {id:'ficontec',l:8,k:'test',name:'ficonTEC',t:['sSW'],d:['光學主動對準／組裝設備；VCSEL 陣列主動對準良率優於被動']}
+];
+
+const E = [
+ ['sumitomo','sub_inp','InP 基板'],['axt','sub_inp','InP 基板（中國出口許可）'],['freiberger','sub_inp','InP 基板'],
+ ['sub_gaas','vpec','GaAs 基板'],['sub_gaas','iet','GaAs 基板'],['sub_gaas','iqe','GaAs 基板'],['sub_gaas','truelight','GaAs 基板（自有磊晶）'],
+ ['sub_inp','vpec','InP 基板'],['sub_inp','iet','InP 基板'],['sub_inp','landmark','InP 基板'],['sub_gan','ennostar','GaN 基板'],
+ ['vpec','win','VCSEL 磊晶 → 穩懋晶片（原文稱 AAOI 鏈；查無佐證，AAOI 自製 VCSEL）',1],['vpec','gcs','CW 雷射與 PD 磊晶（環宇供 AAOI 的 PD 用全新磊晶）'],['vpec','furukawa','CW 雷射磊晶（最大客戶）'],
+ ['vpec','broadcom','光電子前三大客戶'],['vpec','lumentum','CW／泵浦雷射送樣（僅原文，查無佐證）',1],['vpec','coherent','若 Coherent 需外部 VCSEL 磊晶',1],
+ ['iet','coherent','InP PD／APD 磊晶客戶（經濟日報、IEK）；是否即最大客戶 E 公司未證實'],['iet','p_pd','200G InP PD 磊晶（市占約六成）'],['iet','p_vcsel200','200G VCSEL 磊晶驗證中',1],
+ ['iqe','awsc','VCSEL 磊晶'],['landmark','truelight','CW 雷射後段代工'],['landmark','p_cw','CW 雷射'],
+ ['ennostar','p_microled','Micro LED'],['ennostar','p_vcsel1060','VCSEL 下半年送樣（富采 2026/5）；1060nm 為二手轉述',1],['ennostar','auo','發射端（2026/3 展示為 Micro LED）'],
+ ['tyntek','auo','接收端 Micro PD'],
+ ['win','lumentum','3D 感測 VCSEL 代工（2017 iPhone X 屬實；2023 起份額被 Sony 取代，現況不明）',1],['picojool','win','200G VCSEL 在穩懋 6 吋線生產（2027 初量產）'],
+ ['win','p_vcsel850','資料中心 VCSEL'],['win','p_vcsel200','PicoJool 200G VCSEL'],['win','p_microvcsel','32×50G microVCSEL（是否由穩懋代工未證實）',1],['win','p_pd','PD（2026Q2 末量產）'],['win','p_driver','光模組 Driver IC'],
+ ['awsc','p_vcsel850','100G 850nm（約 2% 營收）'],['awsc','p_vcsel1060','與客戶共同開發',1],
+ ['truelight','p_vcsel850','850nm VCSEL'],['truelight','p_vcsel1060','2027 量產（僅原文，查無佐證）',1],['truelight','p_cw','CW 雷射代工'],
+ ['gcs','p_pd','100G／200G InP PD'],['gcs','aaoi','PD（AAOI 鏈）'],['gcs','p_cw','70mW 已小量出貨；100mW 預計 2027Q1 放量（時程已延兩次）'],
+ ['lumentum','p_vcsel1060','1060nm VCSEL（慢而寬、32G/lane）'],['lumentum','p_eml','EML（短缺 >30%）'],['lumentum','p_cw','CW 雷射'],
+ ['coherent','p_vcsel850','850nm'],['coherent','p_vcsel1060','1060nm'],['coherent','p_microvcsel','32×50G 陣列'],['coherent','p_sipnpo','6.4T 矽光 NPO'],
+ ['broadcom','p_vcsel850','850nm 100G'],['broadcom','p_vcsel200','200G 仍 850nm'],['broadcom','p_npo','3.2T VCSEL NPO'],
+ ['amsosram','p_microvcsel','25µm microVCSEL'],['amsosram','bizlink','多芯光纖連接器 demo（貿聯做光纖陣列整合）'],
+ ['trumpf','p_vcsel850','100G VCSEL'],['furukawa','p_vcsel1060','1060nm 單模 VCSEL'],['jingzhida','p_microvcsel','Micro VCSEL 陣列（開發中）',1],
+ ['hisilicon','cncloud','3.2T VCSEL NPO 原型（CIOE 2026，<21W；單一報導）',1],
+ ['p_vcsel850','p_npo','發射端'],['p_vcsel200','p_npo','下一代發射端',1],['p_vcsel1060','p_npo','發射端（標準未定）',1],['p_microvcsel','p_alc','官方：microVCSEL 或 microLED（未指明哪種距離用哪種）',1],['p_microvcsel','p_npo','長期 CPO／晶片對晶片',1],
+ ['p_vcsel850','p_aoc','8 顆／800G'],['p_pd','p_npo','接收端'],['p_pd','p_aoc','接收端'],['p_pd','p_pluggable','接收端'],
+ ['p_cw','p_sipnpo','外部光源'],['p_sipho','p_sipnpo','調變／導光'],['p_eml','p_pluggable','長距光源'],['p_dsp','p_pluggable','訊號修復'],
+ ['p_driver','p_npo','線性直驅'],['thine','p_driver','64G→128G'],['p_serdes','p_npo','SerDes 直驅（2–7 dB）'],
+ ['p_lens','p_npo','耦光'],['p_socket','p_npo','免焊安裝'],['te','p_socket','NPO 插座'],
+ ['corning','p_mmf','客製光纖'],['lightera','p_mmf','1060nm 優化光纖 L1060（Lumentum 在 IEEE 802.3ds 實測，推估 200G 50m）',1],['corning','p_conn','MMC 連接器'],['senko','p_conn','可拆光纖陣列'],['afl','p_conn','光纖'],
+ ['p_mmf','p_nvl576','跨櫃光纖'],['p_conn','p_nvl576','連接'],['p_mcf','p_nvl576','長期：多芯光纖',1],
+ ['vpec','win',null],
+ ['win','tsmt','晶片 → SMT（原文稱 AAOI 鏈；查無佐證）',1],['tsmt','aaoi','光模組 SMT（墨西哥廠；僅分析文章，弱佐證）',1],['aaoi','p_aoc','400G/800G AOC'],['p_aoc','msft','終端（scale-out）'],['aaoi','aws','Amazon 為客戶（2025/3 認股權證，採購上限 40 億美元）'],
+ ['bizlink','p_alc','OCP SRMO 成員（非確認供貨）',1],['credo','p_alc','ZeroFlap'],['foxlink','p_alc','OCP SRMO 成員（非確認供貨）',1],['bizlink','credo','光纖與組裝'],
+ ['ligent','p_npo','3.2T 展示'],['lightmatter','p_conn','vClick 可拆 FAU（SENKO 技術，<1.5 dB，OFC 2026）'],['ezconn','iet','換股結盟（2025/12 董事會）：光聖持英特磊約 15.26%、英特磊持光聖約 1.79%'],
+ ['auo','p_npo','CPO 光引擎整合（展示版為 Micro LED、10 公尺內；量產需 1–2 年）',1],['p_microled','msft','MOSAIC'],
+ ['p_npo','p_nvl576','跨櫃 scale-up'],['p_sipnpo','p_nvl576','競爭同一位置',1],['p_npo','amd','MI500（2027）銅＋光並存；未給光 scale-up 時程',1],['p_npo','openai','Jalapeño：機架內走銅、機架間走光（未指明 VCSEL／矽光）',1],
+ ['p_nvl576','nvidia','系統'],['coherent','nvidia','NVIDIA 約占其光模組五成'],['lumentum','nvidia','供應鏈內'],
+ ['broadcom','google','ASIC 客戶'],['broadcom','meta','ASIC 客戶'],['broadcom','openai','ASIC 客戶'],
+ ['p_sipnpo','cncloud','中國 3.2T NPO 主線'],['p_pluggable','google','scale-out 交換器'],['p_pluggable','p_nvl576','NVL576 spine 層用可插拔模組（Ian Buck）'],
+ ['p_burnin','p_vcsel200','高溫可靠度決定份額'],['p_burnin','p_microvcsel','陣列良率'],['chroma','p_burnin','測試設備'],['fittech','p_burnin','測試設備'],['keysight','p_burnin','晶圓級測試'],['yelo','p_burnin','燒機'],['ficontec','p_npo','主動對準組裝']
+].filter(e=>e[2]!==null).concat([
+ // 材料／組成流：技術節點 → 技術節點
+ ['sub_gaas','p_vcsel850','GaAs 基板 → VCSEL'],['sub_gaas','p_vcsel200','GaAs 基板'],['sub_gaas','p_vcsel1060','GaAs 基板'],['sub_gaas','p_microvcsel','GaAs 基板'],['sub_gaas','p_pd','850nm 用 GaAs PD'],
+ ['sub_inp','p_cw','InP 基板 → CW'],['sub_inp','p_eml','InP 基板 → EML'],['sub_inp','p_pd','1060／1310nm 用 InGaAs PD'],
+ ['sub_gan','p_microled','GaN → Micro LED'],
+ ['p_microled','p_npo','Micro LED CPO 光引擎（友達 2026/3 展示）',1],['p_microled','p_alc','原 Hyperlume 光源',1],
+ ['p_driver','p_aoc','驅動／接收'],['p_lens','p_aoc','耦光'],['p_mmf','p_aoc','多模光纖'],
+ ['p_pd','p_sipnpo','接收端'],['p_serdes','p_sipnpo','SerDes 直驅'],['p_socket','p_sipnpo','插座'],['p_sipho','p_pluggable','矽光可插拔模組'],
+ ['p_alc','p_nvl576','跨櫃主動光纜（競爭同位置）',1],
+ // 技術演進／替代（紫色）
+ ['p_vcsel850','p_vcsel200','100G → 200G 升級',0,'evo'],['p_vcsel850','p_vcsel1060','200G 世代換波長',1,'evo'],
+ ['p_vcsel200','p_microvcsel','快而窄 → 慢而寬（長期）',1,'evo'],['p_microled','p_microvcsel','µLED → µVCSEL（Credo 推論）',1,'evo'],
+ ['p_vcsel200','p_sipho','200G 過不了 → 矽光接手',1,'evo'],
+ // 屬於分身層級業務的連線
+ ['truelight','p_aoc','自有 AOC（112G 送樣 400G/800G）'],['iet','lumentum','美系客戶（經濟日報）'],['sumitomo','p_cw','CW-DFB（前四大）'],['furukawa','p_npo','1060nm 單模 VCSEL NPO',1],
+ ['lumentum','p_npo','1060nm VCSEL 陣列＋ASIC 共封裝（OFC 2026 技術展示，32G/lane 慢而寬）',1],['coherent','p_npo','VCSEL NPO 2H27 開始放量（ECOC 2026 高層說法）',1]
+]);
+
+
+// ---------- 11/25 查證比對（原文保留在 d；這裡放查證結果） ----------
+const VER={"iet": [{"v": "部分證實", "o": "最大客戶 E 公司是 Coherent（玉山投顧）", "r": "E 公司占 26%、主要買 InP PIN 屬實；E＝Coherent 沒有獨立出處。但經濟日報稱兩家美系客戶是 Lumentum、Coherent，IEK 稱 Coherent 100G/200G APD 磊晶主要由英特磊代工。", "s": [{"n": "經濟日報", "u": "https://money.udn.com/money/story/11074/8828504"}, {"n": "IEK", "u": "https://ieknet.iek.org.tw/ieknews/news_open.aspx/news_more.aspx?actiontype=ieknews&indu_idno=1&nsl_id=8838b0b752f74ae297574fc5485b33a6"}]}, {"v": "部分證實", "o": "2026/5 換股取得光聖 1.75%", "r": "持股方向與比例正確，但董事會是 2025/12/4 通過（5.1 股英特磊換 1 股光聖）：英特磊持光聖約 1.79%、光聖持英特磊約 15.26% 成最大單一股東；2026/6 光聖暫不進董事會。", "s": [{"n": "工商時報 2025/12/04", "u": "https://www.ctee.com.tw/news/20251204701974-430502"}, {"n": "中央社 2026/06/23", "u": "https://www.cna.com.tw/news/afe/202606230162.aspx"}]}], "ezconn": [{"v": "部分證實", "o": "英特磊 2026/5 換股取得光聖 1.75%", "r": "董事會 2025/12/4 通過；同時光聖持有英特磊約 15.26%，是英特磊最大單一股東。", "s": [{"n": "工商時報 2025/12/04", "u": "https://www.ctee.com.tw/news/20251204701974-430502"}, {"n": "中央社 2025/12/04", "u": "https://www.cna.com.tw/news/afe/202512040356.aspx"}]}], "vpec": [{"v": "查無", "o": "送樣 Lumentum 100mW+ CW 與泵浦雷射", "r": "除原文外查無獨立報導；查到的是全新 100/150mW CW 雷射磊晶已量產（客戶未具名）。", "s": [{"n": "理財周刊", "u": "https://www.moneyweekly.com.tw/ArticleData/Info/Article/216678"}]}, {"v": "部分證實", "o": "AAOI 鏈：全新 VCSEL 磊晶 → 穩懋晶片", "r": "全新確實在 AAOI 鏈上，但供的是環宇 PD 用的磊晶，不是 VCSEL 磊晶；AAOI 公開說 100G VCSEL 自家垂直整合生產。", "s": [{"n": "工商時報 2025/06/23", "u": "https://www.ctee.com.tw/news/20250623700169-439901"}, {"n": "AOI 新聞稿", "u": "https://investors.ao-inc.com/node/16251"}]}], "win": [{"v": "部分證實", "o": "Lumentum 3D 感測 VCSEL 代工", "r": "2017 年 iPhone X 時穩懋是 Lumentum 獨家代工屬實；2023 年起份額被 Sony 取代，現在是否仍代工查不到。", "s": [{"n": "MacRumors 2017", "u": "https://www.macrumors.com/2017/10/06/win-semiconductors-iphone-x-vcsel/"}, {"n": "Inside 2023", "u": "https://www.inside.com.tw/article/30862-sony-as-the-exclusive-supplier-for-iPhone15Pro"}]}, {"v": "部分證實", "o": "PicoJool 200G VCSEL 與 32×50G microVCSEL 的代工夥伴", "r": "PicoJool 200G VCSEL 在穩懋 6 吋 GaAs 線生產、2027 初量產證實；32×50G microVCSEL 是否也由穩懋代工，新聞稿沒明說。", "s": [{"n": "工商時報 2026/10/28", "u": "https://www.ctee.com.tw/news/20261028700059-439901"}, {"n": "Semiconductor Today 2026/06", "u": "https://www.semiconductor-today.com/news_items/2026/jun/picojool-160626.shtml"}]}, {"v": "查無", "o": "AAOI 鏈的 VCSEL 晶片代工", "r": "查無佐證；AAOI 公開說 100G VCSEL 自家垂直整合生產。", "s": [{"n": "AOI 新聞稿", "u": "https://investors.ao-inc.com/node/16251"}]}], "awsc": [{"v": "部分證實", "o": "850nm 100G VCSEL 約占營收 2%、磊晶來自 IQE", "r": "與客戶共同開發 940/1060nm 有報導；「2%、IQE」只見於原文。法人估 100G VCSEL 2026、2027 約占營收 6%、8%，數字對不上。", "s": [{"n": "工商時報 2026/09/10", "u": "https://www.ctee.com.tw/news/20260910700288-439901"}, {"n": "旺得富 2026/10/05", "u": "https://wantrich.chinatimes.com/news/20261005900086-420101"}]}], "truelight": [{"v": "查無", "o": "1060nm VCSEL 預計 2027 量產", "r": "查無原文以外來源；MoneyDJ 2025/12 報導光環產品規劃時沒提 1060nm。", "s": [{"n": "MoneyDJ 2025/12/23", "u": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=1d3355c6-f7eb-4ba7-8f6c-f6cb830f8a00"}]}, {"v": "部分證實", "o": "聯亞 CW 雷射代工，2026/6 開始出貨", "r": "代工關係證實、已有營收貢獻；「2026/6 開始出貨」只見於論壇文。", "s": [{"n": "工商時報 2026/08/26", "u": "https://www.ctee.com.tw/news/20260826700229-439901"}]}], "ennostar": [{"v": "部分證實", "o": "1060nm Micro VCSEL 已送樣（DIGITIMES 2026/10）", "r": "DIGITIMES 原文沒找到，只有二手轉述；富采 2026/5 的說法是「VCSEL 下半年送樣驗證」。", "s": [{"n": "工商時報 2026/10/30", "u": "https://www.ctee.com.tw/news/20261030700092-430502"}]}, {"v": "部分證實", "o": "與友達、鼎元合作光引擎（富采發射端）", "r": "三方合作證實，但 2026/3 Touch Taiwan 展示的發射端是 Micro LED（10 公尺內），不是 VCSEL。", "s": [{"n": "工商時報 2026/03/31", "u": "https://www.ctee.com.tw/news/20260331701750-430502"}, {"n": "TechNews 2026/04/01", "u": "https://technews.tw/2026/04/01/micro-led-ai-ennostar-optical-communication/"}]}], "auo": [{"v": "部分證實", "o": "光源評估 Micro LED 與 Micro VCSEL", "r": "2026/3 展示版用 Micro LED、鎖定 10 公尺內；友達稱發射端可用 Micro LED 或 Micro VCSEL，量產需再一到兩年。", "s": [{"n": "工商時報 2026/03/31", "u": "https://www.ctee.com.tw/news/20260331701750-430502"}]}], "jingzhida": [{"v": "證實", "o": "2026/9 增資 3.4 億（國發基金等參與）", "r": "增資屬實：達盈領投、國發基金與光通訊策略投資人跟投；官網日期是 2026/10/05。2026/8 另與光循科技合作覆晶 Micro VCSEL 陣列。", "s": [{"n": "Meet 創業小聚", "u": "https://meet.bnext.com.tw/articles/view/53543"}, {"n": "LEDinside 2026/08/11", "u": "https://www.ledinside.com.tw/news/20260811-40744.html"}]}], "gcs": [{"v": "證實", "o": "CW 雷射 70mW 已小量出貨、100mW 測試中", "r": "2026/5 法說：70mW 完成 5,000 小時可靠度並小量出貨；100mW 最後認證、預計 2027Q1 放量。⚠️ 時程已延後兩次。", "s": [{"n": "Yahoo 股市", "u": "https://tw.stock.yahoo.com/news/%E7%92%B0%E5%AE%87-ky-cw-laser%E6%AD%A5%E9%87%8F%E7%94%A2-100mw%E6%8B%9A%E6%98%8E%E5%B9%B4%E8%B2%A2%E7%8D%BB-014800880.html"}]}, {"v": "證實", "o": "AAOI VCSEL 鏈的光偵測器供應商", "r": "環宇是 AAOI 主要 PD 晶片供應商，PD 磊晶來自全新。", "s": [{"n": "工商時報 2025/06/23", "u": "https://www.ctee.com.tw/news/20250623700169-439901"}]}], "lumentum": [{"v": "部分證實", "o": "主推 1060nm；OFC 2026 展示 1060nm VCSEL 陣列與 ASIC 共同封裝", "r": "展示屬實但只是技術展示。Lumentum 的 VCSEL 走慢而寬（32G/lane、UCIe／PCIe），200G/lane 業務是 InP EML／CW 雷射。", "s": [{"n": "Gazettabyte 2026/08", "u": "https://gazettabyte.com/lumentum-promotes-both-vcsels-and-indium-phosphide-lasers-for-co-packaged-optics/"}]}, {"v": "部分證實", "o": "預期光學 scale-up 2028 年部署", "r": "2028 指的是 CPO 客戶（InP CW 雷射＋矽光）開始 scale-up 部署，不是 VCSEL。", "s": [{"n": "Q4 FY26 法說", "u": "https://finance.yahoo.com/markets/stocks/articles/lumentum-holdings-inc-q4-2026-123000875.html"}]}, {"v": "部分證實", "o": "3D 感測 VCSEL 由穩懋代工", "r": "2017 年屬實；2023 年起份額被 Sony 取代，現況不明。", "s": [{"n": "Inside 2023", "u": "https://www.inside.com.tw/article/30862-sony-as-the-exclusive-supplier-for-iPhone15Pro"}]}], "coherent": [{"v": "反證", "o": "VCSEL NPO 2028 初", "r": "ECOC 2026 三位高層都說 NPO 在 2H27 開始放量（比原文早）。2H27 覆晶陣列、2029–30 晶片對晶片證實。", "s": [{"n": "ECOC 2026 逐字稿", "u": "https://www.investing.com/news/transcripts/coherent-at-ecoc-2026-pushes-fullstack-optics-for-ai-data-centers-93CH-4909486"}]}, {"v": "部分證實", "o": "32×50G NRZ 陣列已展示約 1 pJ/bit", "r": "32×50G 陣列是 ECOC 2025（不是 2026）發表；2D VCSEL NPO 實測 1.2 pJ/bit，1 pJ/bit 是目標。6.4T NPO 採矽光證實（32×200G，插槽可換 VCSEL）。", "s": [{"n": "ECOC 2026 逐字稿", "u": "https://www.investing.com/news/transcripts/coherent-at-ecoc-2026-pushes-fullstack-optics-for-ai-data-centers-93CH-4909486"}]}], "broadcom": [{"v": "證實", "o": "3.2T VCSEL NPO：4×(1×8)、<4W、約 1 pJ/bit、19×19mm；Hock Tan 談銅線", "r": "規格出自 Broadcom 作者的 MDPI 論文，屬概念推估值、非量產規格。Hock Tan 原話核對屬實：「400G SerDes in 2028, our XPU customers will likely continue to stay on direct attached copper」。", "s": [{"n": "MDPI Photonics", "u": "https://doi.org/10.3390/photonics13010090"}, {"n": "Q1 FY26 逐字稿", "u": "https://www.fool.com/earnings/call-transcripts/2026/03/04/broadcom-avgo-q1-2026-earnings-call-transcript"}]}], "amsosram": [{"v": "部分證實", "o": "ECOC 2026 與貿聯展示薄膜 microVCSEL 陣列", "r": "數字屬實（25µm、約 0.25 pJ/bit、32G NRZ）；但 microVCSEL 是 ams OSRAM 自家技術，和貿聯合作的是多芯光纖連接器 demo，且是不公開展示。", "s": [{"n": "Semiconductor Today 2026/09", "u": "https://semiconductor-today.com/news_items/2026/sep/amsosram-220926.shtml"}]}], "bizlink": [{"v": "部分證實", "o": "替 ams OSRAM 做 microVCSEL 光纖陣列整合與封裝", "r": "貿聯負責的是多芯光纖連接器 demo 的光纖陣列整合與連接器，microVCSEL 陣列是 ams OSRAM 自己的。", "s": [{"n": "Semiconductor Today 2026/09", "u": "https://semiconductor-today.com/news_items/2026/sep/amsosram-220926.shtml"}]}, {"v": "證實", "o": "OCP SRMO 整合商成員（與 Credo、正崴）", "r": "名單屬實：Credo 發起，成員 AFL、ams OSRAM、貿聯、正崴、Heraeus Covantics、SENKO、長飛＋一家未具名 hyperscaler；康寧不在名單上。", "s": [{"n": "OCP SRMO", "u": "https://www.opencompute.org/projects/semi-private-workstreams/short-reach-micro-emitter-optics-srmo/"}]}], "credo": [{"v": "證實", "o": "OCP SRMO 工作組領頭；ZeroFlap 1.6T ALC", "r": "2026/10/12 發起 SRMO（Short-Reach Micro-Emitter Optics），目標 2027 取得規格核准。產品官方名稱是 Active Light Cable。2025/9 以 9,200 萬美元併購 microLED 公司 Hyperlume。", "s": [{"n": "OCP SRMO", "u": "https://www.opencompute.org/projects/semi-private-workstreams/short-reach-micro-emitter-optics-srmo/"}, {"n": "Hyperlume 併購", "u": "https://www.businesswire.com/news/home/20250929412894/en/Credo-to-Acquire-Hyperlume-Inc."}]}], "p_alc": [{"v": "部分證實", "o": "50 公尺版已改 microVCSEL（文章推論）", "r": "官方只寫 micro-emitters「microVCSEL 或 microLED」，沒說哪種距離用哪種；50 公尺用 microVCSEL 查無直接證據。50m、每端 12W、NRZ、2027 出貨屬實。", "s": [{"n": "Credo 產品頁", "u": "https://credosemi.com/?p=4502"}, {"n": "SDxCentral 2026/10/14", "u": "https://www.sdxcentral.com/news/credo-pushes-past-copper-limits-with-16t-optical-cable/"}]}], "aaoi": [{"v": "部分證實", "o": "全新磊晶 → 穩懋晶片 → 台表科 SMT → 環宇 PD → AAOI → Microsoft", "r": "環宇 PD（全新磊晶）→ AAOI 證實；AAOI 為 Microsoft 開發 400G/800G VCSEL AOC 證實（2023 年 400 萬美元 NRE）。AAOI 自製 100G VCSEL → 穩懋代工查無；台表科 SMT 只有分析文章。", "s": [{"n": "Cignal AI 2023/07", "u": "https://cignal.ai/2023/07/applied-optoelectronics-vendor-summary-report/"}, {"n": "AOI 新聞稿", "u": "https://investors.ao-inc.com/node/16251"}]}, {"v": "證實", "o": "若 AWS 採用", "r": "Amazon 已是客戶：2025/3 認股權證最多 794.5 萬股、採購上限 40 億美元。Microsoft 占 FY2025 營收 28.8%。", "s": [{"n": "SEC 8-K 2025/03/13", "u": "https://www.sec.gov/Archives/edgar/data/1158114/0001683168-25-001580-index.html"}, {"n": "10-K FY2025", "u": "https://www.sec.gov/Archives/edgar/data/1158114/0001437749-26-005875-index.html"}]}], "tsmt": [{"v": "查無", "o": "AAOI VCSEL 鏈的 SMT 組裝", "r": "只有分析文章說台表科墨西哥線替 AAOI 做光模組 SMT，屬弱佐證，無公司或媒體證實。", "s": []}], "furukawa": [{"v": "證實", "o": "開發 1060nm 單模 VCSEL NPO", "r": "OFC／ECTC 2026 發表 1060nm 單模 VCSEL（8ch×53GBd）；TrendForce 列入 1060nm VCSEL NPO 陣營。2km、4.1 pJ/bit 只有二手來源。", "s": [{"n": "TrendForce 2026/10/08", "u": "https://www.trendforce.com/presscenter/news/20261008-13260.html"}]}], "hisilicon": [{"v": "部分證實", "o": "850nm 3.2T VCSEL NPO 原型", "r": "CIOE 2026 展示 3.2T VCSEL NPO 原型（OIF 規範、多模、總功耗 <21W）屬單一報導；850nm 是 TrendForce 的分類，展示報導沒寫波長。", "s": [{"n": "LEDinside CIOE 2026", "u": "https://m.ledinside.com/node/view/36434.html"}, {"n": "TrendForce 2026/10/08", "u": "https://www.trendforce.com/presscenter/news/20261008-13260.html"}]}], "amd": [{"v": "部分證實", "o": "scale-up 走光時程 2027", "r": "MI500（2027）是「銅＋光並存」、擴大 scale-up domain；AMD 沒給光 scale-up／CPO 的明確時程，Helios 目前全銅。", "s": [{"n": "SDxCentral", "u": "https://www.sdxcentral.com/news/amd-to-join-the-optical-interconnect-party-with-2027-instinct-gpus/"}]}], "openai": [{"v": "部分證實", "o": "最可能走光的機櫃之一", "r": "OCP 2026 公布 Jalapeño：本地 domain 最多 128 顆走銅（TH6），全域最多 2,048 顆、機架之間走光；未指明 VCSEL 或矽光。OpenAI 是 OCI MSA 創始成員。", "s": [{"n": "SimpleTechTrend 2026/10/20", "u": "https://www.simpletechtrend.com/en/post/celestica-ocp-2026-openai-jalapeno-copper-optics-ai-fabric-en"}]}], "nvidia": [{"v": "部分證實", "o": "2027 VR300 NVL576、2028 Feynman NVL1152 跨櫃走光；光源與封裝未公開", "r": "8 櫃、跨櫃走光屬實；「VR300」命名查無。Ian Buck：NVL576 機架內走銅、spine 層用可插拔模組（不是 CPO）；Feynman 提供銅或 CPO NVLink；從未提 VCSEL。", "s": [{"n": "The Register 2026/04/05", "u": "https://www.theregister.com/on-prem/2026/04/05/nvidia-embraces-optical-scale-up-as-copper-reaches-limits/5225238"}, {"n": "Glenn Lockwood GTC 2026", "u": "https://blog.glennklockwood.com/2026/03/gtc-2026-recap.html"}]}], "p_nvl576": [{"v": "部分證實", "o": "每顆 GPU 288 顆 VCSEL；2028 全採約 1.7–3.3 億顆", "r": "NVIDIA 公開說法是 NVL576 spine 層用可插拔模組，沒提 VCSEL NPO → 這組用量是「全部採用 VCSEL」的假設上限，不是已知訂單。", "s": [{"n": "The Register 2026/04/05", "u": "https://www.theregister.com/on-prem/2026/04/05/nvidia-embraces-optical-scale-up-as-copper-reaches-limits/5225238"}]}], "p_vcsel1060": [{"v": "部分證實", "o": "IEEE 提案尚未通過，標準預計 2028", "r": "專案是 IEEE P802.3ds（200G/λ 多模），目標沒有指定波長，1060nm 只是提案之一；出版約 2027/12–2028/01。", "s": [{"n": "IEEE 802.3ds 時程", "u": "https://www.ieee802.org/3/ds/timeline_3ds_2601.pdf"}, {"n": "802.3 200GMMF 目標", "u": "https://www.ieee802.org/3/200GMMF/objectives_200gmmf_01_251113.pdf"}]}, {"v": "部分證實", "o": "Lightera 實測 50 公尺潛力", "r": "證據是 Lumentum 在 IEEE 802.3ds 的簡報：實測 Lightera L1060 光纖（約 5,200 MHz·km），推估可支援 200G 50m；不是 Lightera 產品發表。", "s": [{"n": "IEEE 802.3ds 2026/03", "u": "https://www.ieee802.org/3/ds/public/Plenary_Mar_11-2026/lewis_3ds_01a_2603.pdf"}]}], "ligent": [{"v": "部分證實", "o": "OCP 2026 展示 3.2T VCSEL 光引擎（4.5W）", "r": "單一二手報導：4.5W VCSEL（XPU scale-up 用）vs 23W 矽光（交換器 I/O 用），代價是光學餘裕與 BER。OFC 2026 已推出 3.2T NPO 系列（矽光與 VCSEL 兩版）。", "s": [{"n": "SimpleTechTrend", "u": "https://www.simpletechtrend.com/en/post/ligent-ocp-2026-npo-network-compute-io-siph-vcsel-3-2t-en"}, {"n": "Ligent 新聞", "u": "https://ligent.com/about/news/142.html"}]}], "lightera": [{"v": "部分證實", "o": "1060nm 新規格光纖實測有 50 公尺潛力", "r": "不是 Lightera 產品發表，而是 Lumentum 在 IEEE 802.3ds 實測 Lightera 的 L1060 光纖、推估 200G 50m（甚至 100m）。Lightera 在 ECOC 2026 的主題是多芯光纖。", "s": [{"n": "IEEE 802.3ds 2026/03", "u": "https://www.ieee802.org/3/ds/public/Plenary_Mar_11-2026/lewis_3ds_01a_2603.pdf"}, {"n": "Lightera ECOC 2026", "u": "https://lightera.com/n/lightera-multicore-fiber-and-cabling-featured-in-oif-interoperability-demonstration-at-ecoc-2026/"}]}], "lightmatter": [{"v": "證實", "o": "與 SENKO 合作", "r": "OFC 2026 發表 vClick Optics 可拆式 FAU，結合 SENKO 連接器技術，插入損耗 <1.5 dB。", "s": [{"n": "Lightmatter", "u": "https://lightmatter.co/vclick-optics/"}]}], "corning": [{"v": "反證", "o": "OCP SRMO 成員（原文列名）", "r": "OCP SRMO 官方名單與新聞稿都沒有康寧。", "s": [{"n": "OCP SRMO", "u": "https://www.opencompute.org/projects/semi-private-workstreams/short-reach-micro-emitter-optics-srmo/"}]}]};
+const EORIG={"iet|coherent": "最大客戶 E 公司（⚠️ 未證實）", "ezconn|iet": "策略結盟（換股 1.75%）", "vpec|lumentum": "CW／泵浦雷射送樣", "vpec|win": "VCSEL 磊晶 → 晶片（AAOI 鏈）", "win|tsmt": "晶片 → SMT（AAOI 鏈）", "tsmt|aaoi": "SMT 組裝", "vpec|gcs": "CW 雷射磊晶", "win|lumentum": "3D 感測 VCSEL 代工；1060 委外路徑最短", "picojool|win": "設計 → 穩懋代工", "win|p_microvcsel": "32×50G microVCSEL", "truelight|p_vcsel1060": "2027 量產", "ennostar|p_vcsel1060": "1060nm Micro VCSEL 送樣", "ennostar|auo": "發射端", "auo|p_npo": "光引擎整合（Micro LED／µVCSEL）", "gcs|p_cw": "70mW 小量、100mW 驗證", "amsosram|bizlink": "光纖陣列整合封裝", "bizlink|p_alc": "組裝（SRMO）", "foxlink|p_alc": "SRMO 成員", "p_microvcsel|p_alc": "微型發光元件（推論）", "lightmatter|p_conn": "與 SENKO", "lightera|p_mmf": "1060nm 新光纖", "aaoi|aws": "若 AWS 採用", "p_npo|amd": "scale-up 走光 2027", "p_npo|openai": "可能走光", "hisilicon|cncloud": "850nm 3.2T NPO 原型", "coherent|p_npo": "VCSEL NPO 2028 初（公司時程）", "lumentum|p_vcsel1060": "1060nm 主推"};
+/* ---------------- three.js 基本設定 ---------------- */
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0f17);
+const FOG = new THREE.Fog(0x0b0f17, 200, 420); scene.fog = FOG;
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.position='absolute';
+labelRenderer.domElement.style.top='0';
+labelRenderer.domElement.style.pointerEvents='none';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const dl = new THREE.DirectionalLight(0xffffff,1.1); dl.position.set(30,60,40); scene.add(dl);
+
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h); labelRenderer.setSize(w,h);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  if(typeof view!=='undefined' && view==='graph' && typeof fitGraph==='function') fitGraph();
+}
+addEventListener('resize',resize);
+// ---- 右側欄拖曳調整寬度 ----
+(()=>{
+  const grip=document.getElementById('pgrip'), root=document.documentElement, DEF=494;
+  const setW=w=>{w=Math.max(300,Math.min(innerWidth-360,w)); root.style.setProperty('--pw',w+'px'); resize(); return w;};
+  try{const v=+localStorage.getItem('vcselPanelW'); if(v) setW(v);}catch(e){}
+  let drag=false;
+  grip.addEventListener('pointerdown',e=>{drag=true; grip.setPointerCapture(e.pointerId); document.body.classList.add('dragging'); e.preventDefault();});
+  grip.addEventListener('pointermove',e=>{ if(drag) setW(innerWidth-e.clientX); });
+  const end=e=>{ if(!drag) return; drag=false; document.body.classList.remove('dragging');
+    try{localStorage.setItem('vcselPanelW',parseInt(getComputedStyle(root).getPropertyValue('--pw')));}catch(_){}};
+  grip.addEventListener('pointerup',end); grip.addEventListener('pointercancel',end);
+  grip.addEventListener('dblclick',()=>{ setW(DEF); try{localStorage.removeItem('vcselPanelW');}catch(_){} });
+})();
+
+/* ---------------- 供應鏈圖（欄位卡片版） ---------------- */
+const graph = new THREE.Group(); scene.add(graph);
+const byId = {}; N.forEach(n=>byId[n.id]=n);
+const CW=38, CH=10, COLW=50, SP=12, KGAP=3.5, SGAP=12;
+// 欄位：L3 與 L4 同欄上下兩段；測試設備放在磊晶欄下方（跨層，不影響左→右的流向）
+const SLOT=[[0],[1,8],[2],[3,4],[5],[6],[7]];
+const SHORT={0:'L0 基板・原料',1:'L1 磊晶',2:'L2 晶片設計／代工',3:'L3 光電元件',4:'L4 電子 IC・介面',5:'L5 光學・光纖・連接',6:'L6 光引擎・模組・組裝',7:'L7 系統・終端客戶',8:'T 測試設備（跨層）'};
+const KORD={part:0,tw:1,intl:2,cn:3,test:4};
+const V3=THREE.Vector3;
+// 跨層參與：主卡放在主要業務那一層，其他參與的層級放「分身卡」（⚠️＝產業常識，非兩篇文章內容）
+const ALSO={
+  lumentum:[[1,'IDM：自有 GaAs／InP 磊晶與晶圓（自稱全球最大 InP 晶圓產能）'],[6,'光模組；OFC 2026 技術展示 1060nm VCSEL 陣列＋ASIC 共封裝']],
+  coherent:[[1,'IDM：自有 6 吋 InP 晶圓線（產量約 3 吋的 4 倍）'],[6,'光模組（NVIDIA 約占五成）；6.4T 矽光 NPO（ECOC 2026）；VCSEL NPO 2H27 放量']],
+  broadcom:[[4,'客製 XPU ASIC、SerDes 與 DSP；200G VCSEL 晶片內建 DSP'],[6,'3.2T VCSEL NPO 光引擎；Tomahawk 交換器 CPO']],
+  win:[[4,'光模組 Driver IC 代工（目前 AI 營收主力）']],
+  truelight:[[1,'自有 MOCVD（6 台）磊晶'],[6,'TO／OSA／AOC 後段一條龍']],
+  landmark:[[2,'CW 雷射晶片（後段委託光環代工）']],
+  ennostar:[[2,'Micro LED、1060nm Micro VCSEL、CW-DFB 晶片']],
+  sumitomo:[[2,'InP 雷射（基板優先自用；CW-DFB 前四大）']],
+  furukawa:[[6,'1060nm 單模 VCSEL NPO']],
+  hisilicon:[[6,'3.2T VCSEL NPO 原型（CIOE 2026）']],
+  bizlink:[[5,'多芯光纖連接器的光纖陣列整合（ams OSRAM demo）']],
+  credo:[[4,'光學 DSP（Cardinal 1.6T）、HiWire AEC；SerDes 為產業常識未另查']]
+};
+const GH=[]; Object.entries(ALSO).forEach(([id,arr])=>arr.forEach(([l,role])=>GH.push({g:true,n:byId[id],l,role})));
+SLOT.forEach((lis,ci)=>{
+  const x=ci*COLW; let y=0;
+  lis.forEach((li,si)=>{
+    if(si>0) y-=SGAP;
+    const yHead=y; y-=6.5;
+    const arr=N.filter(n=>n.l===li).map(n=>({n})).concat(GH.filter(g=>g.l===li)).sort((a,b)=>(KORD[a.n.k]-KORD[b.n.k])||((a.g?1:0)-(b.g?1:0)));
+    let prevK=null;
+    let prevGrp=null;
+    arr.forEach(it=>{
+      const n=it.n;
+      const grp=n.k==='part'?'tech':'co';
+      if(grp!==prevGrp){
+        if(prevGrp!==null) y-=2.5;
+        const sh=document.createElement('div'); sh.className='subhead '+grp; sh.textContent=grp==='tech'?'◆ 技術／零組件':'● 供應廠商';
+        const so=new CSS2DObject(sh); so.position.set(x,y-1,0); graph.add(so);
+        y-=8.2; prevGrp=grp; prevK=n.k;
+      } else if(n.k!==prevK){ y-=KGAP; prevK=n.k; }
+      if(it.g){ it.pos=new V3(x,y,0); it.col=ci; } else { n.pos=new V3(x,y,0); n.col=ci; } y-=SP;
+    });
+    const yBot=y+SP-CH/2-2, h=yHead+3-yBot, col=li===8?0xc084fc:0x22d3ee;
+    const bg=new THREE.Mesh(new THREE.PlaneGeometry(CW+6,h),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.04,depthWrite:false}));
+    bg.position.set(x,yBot+h/2,-1.2); graph.add(bg);
+    const fr=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(CW+6,h)),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.22}));
+    fr.position.copy(bg.position); graph.add(fr);
+    const ld=document.createElement('div'); ld.className='llabel'; ld.textContent=SHORT[li]; ld.title=LAYERS[li].name;
+    if(li===8){ld.style.color='#c084fc'; ld.style.borderColor='rgba(192,132,252,.45)';}
+    const lo=new CSS2DObject(ld); lo.position.set(x,yHead,0); graph.add(lo);
+  });
+});
+const shortName=n=>n.name.replace(/（[^）]*）/g,'').trim();
+const KHEX={tw:'#34d399',intl:'#60a5fa',cn:'#f87171',part:'#fbbf24',test:'#c084fc'};
+const meshes=[];
+const plateGeo=new THREE.BoxGeometry(CW,CH,.9);
+N.forEach(n=>{
+  const plate=new THREE.Mesh(plateGeo,new THREE.MeshStandardMaterial({color:0x0c111c,roughness:.7,transparent:true}));
+  plate.position.set(n.pos.x,n.pos.y,-.5); plate.userData.id=n.id; graph.add(plate); meshes.push(plate); n.plate=plate; if(n.k==='part') plate.visible=false;
+  const el=document.createElement('div'); el.className='gcard '+(n.k==='part'?'tech':'co'); el.style.setProperty('--k',KHEX[n.k]);
+  el.innerHTML= n.k==='part' ? `<div class="nm"><span class="dia">◆</span>${esc(shortName(n))}</div>` : `<div class="nm">${esc(shortName(n))}</div><div class="bd">${{tw:'台股',intl:'國際',cn:'中國',test:'設備'}[n.k]}</div>${n.code?`<div class="cd">${esc(n.code)}</div>`:''}`;
+  if(VER[n.id]) el.insertAdjacentHTML('beforeend','<div class="vmark" title="有查證比對">🔎</div>');
+  el.title=n.name+(n.code?' '+n.code:'');
+  el.addEventListener('pointerenter',()=>{ hoverId=n.id; if(!curSel) applyStyle(); });
+  el.addEventListener('pointerleave',()=>{ if(hoverId===n.id){ hoverId=null; if(!curSel) applyStyle(); } });
+  el.addEventListener('click',ev=>{ ev.stopPropagation(); select(n.id); });
+  const lo=new CSS2DObject(el); lo.position.copy(n.pos); graph.add(lo); n.el=el;
+});
+GH.forEach(g=>{
+  const n=g.n;
+  const el=document.createElement('div'); el.className='gcard co ghost'; el.style.setProperty('--k',KHEX[n.k]);
+  el.innerHTML=`<div class="nm">${esc(shortName(n))}<span class="gtag">↩ 主卡在 ${esc(SHORT[n.l].split(' ')[0])}</span></div><div class="role">${esc(g.role)}</div>`;
+  el.title=`${n.name}：${g.role}`;
+  el.addEventListener('pointerenter',()=>{ hoverId=n.id; if(!curSel) applyStyle(); });
+  el.addEventListener('pointerleave',()=>{ if(hoverId===n.id){ hoverId=null; if(!curSel) applyStyle(); } });
+  el.addEventListener('click',ev=>{ ev.stopPropagation(); select(n.id); });
+  const lo=new CSS2DObject(el); lo.position.copy(g.pos); graph.add(lo); g.el=el;
+  // 主卡 ↔ 分身卡的連結線（聚焦該公司時才顯示）
+  const A=n.pos, B=g.pos, sideA=B.x>A.x?1:-1;
+  const p0=new V3(A.x+sideA*CW/2,A.y,-.25), p3=new V3(B.x-sideA*CW/2,B.y,-.25);
+  const dx=(p3.x-p0.x)*.45;
+  const curve=new THREE.CubicBezierCurve3(p0,p0.clone().add(new V3(dx,0,0)),p3.clone().add(new V3(-dx,0,0)),p3);
+  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),new THREE.LineDashedMaterial({color:0xe2e8f0,dashSize:.5,gapSize:.5,transparent:true,opacity:.9,depthWrite:false}));
+  ln.computeLineDistances(); ln.visible=false; graph.add(ln); g.link=ln;
+});
+const edgeObjs=[];
+const anchor=(n,side)=>new V3(n.pos.x+side*CW/2,n.pos.y,-.3);
+const VIA={
+  'lumentum|nvidia':[6,null],'lumentum|p_npo':[6,null],
+  'coherent|p_sipnpo':[6,null],'coherent|nvidia':[6,null],'coherent|p_npo':[6,null],
+  'broadcom|p_npo':[6,null],'broadcom|google':[4,null],'broadcom|meta':[4,null],'broadcom|openai':[4,null],
+  'win|p_driver':[4,null],
+  'sub_gaas|truelight':[null,1],'truelight|p_aoc':[6,null],
+  'landmark|truelight':[2,null],'landmark|p_cw':[2,null],
+  'ennostar|p_microled':[2,null],'ennostar|p_vcsel1060':[2,null],'ennostar|auo':[2,null],
+  'sumitomo|p_cw':[2,null],'furukawa|p_npo':[6,null],'hisilicon|cncloud':[6,null],
+  'amsosram|bizlink':[null,5]
+};
+const ep=(id,l)=>{ if(l==null) return byId[id]; return GH.find(g=>g.n.id===id&&g.l===l)||byId[id]; };
+E.forEach(([a,b,lab,dash,typ])=>{
+  const A0=byId[a],B0=byId[b]; if(!A0||!B0){console.warn('missing',a,b);return;}
+  const via=VIA[a+'|'+b]||[null,null], A=ep(a,via[0]), B=ep(b,via[1]);
+  let p0,p3,c1,c2;
+  if(B.col>A.col){ p0=anchor(A,1); p3=anchor(B,-1); const dx=(p3.x-p0.x)*.45; c1=p0.clone().add(new V3(dx,0,0)); c2=p3.clone().add(new V3(-dx,0,0)); }
+  else if(B.col===A.col){ p0=anchor(A,1); p3=anchor(B,1); const dx=4+Math.abs(p3.y-p0.y)*.12; c1=p0.clone().add(new V3(dx,0,0)); c2=p3.clone().add(new V3(dx,0,0)); }
+  else { p0=anchor(A,-1); p3=anchor(B,1); const dx=Math.max(6,(p0.x-p3.x)*.35); c1=p0.clone().add(new V3(-dx,0,0)); c2=p3.clone().add(new V3(dx,0,0)); }
+  const curve=new THREE.CubicBezierCurve3(p0,c1,c2,p3);
+  const geo=new THREE.BufferGeometry().setFromPoints(curve.getPoints(40));
+  const mat= dash? new THREE.LineDashedMaterial({color:0x5b6b88,dashSize:.9,gapSize:.6,transparent:true,opacity:.2,depthWrite:false})
+                 : new THREE.LineBasicMaterial({color:0x5b6b88,transparent:true,opacity:.2,depthWrite:false});
+  const line=new THREE.Line(geo,mat); if(dash) line.computeLineDistances(); line.renderOrder=0; graph.add(line);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.45,1.3,8),new THREE.MeshBasicMaterial({color:0x5b6b88,transparent:true,opacity:.3,depthWrite:false}));
+  cone.position.copy(curve.getPoint(.975)); cone.quaternion.setFromUnitVectors(new V3(0,1,0),curve.getTangent(1).normalize()); graph.add(cone);
+  const isTech=A0.k==='part'&&B0.k==='part';
+  const ld=document.createElement('div'); ld.className='elabel'+(typ==='evo'?' evo':isTech?' tech':''); ld.textContent=lab;
+  const lbl=new CSS2DObject(ld); lbl.position.copy(curve.getPoint(.5)).setZ(.4); lbl.visible=false; graph.add(lbl);
+  edgeObjs.push({a,b,lab,dash,typ,isTech,line,cone,lbl,curve});
+});
+const outE={}, inE={}, outT={}, inT={}; edgeObjs.forEach(e=>{(outE[e.a]??=[]).push(e);(inE[e.b]??=[]).push(e); if(e.isTech){(outT[e.a]??=[]).push(e);(inT[e.b]??=[]).push(e);}});
+let techMode=false;
+
+/* ---------------- 高亮邏輯：上游＝橘、下游＝青，淡色＝第二層 ---------------- */
+let curScn='all', curSel=null, hoverId=null;
+function nodeActive(n){ return curScn==='all' || n.t.includes(curScn); }
+function applyStyle(){
+  const f=curSel||hoverId, lvl={}, est=new Map();
+  const IN=techMode?inT:inE, OUT=techMode?outT:outE;
+  if(f){
+    lvl[f]=2;
+    const walk=(id,map,key,dir)=>(map[id]||[]).forEach(e=>{
+      const nb=key==='a'?e.a:e.b; est.set(e,[dir,1]); lvl[nb]=Math.max(lvl[nb]||0,2);
+      (map[nb]||[]).forEach(e2=>{ const nb2=key==='a'?e2.a:e2.b; if(!est.has(e2)) est.set(e2,[dir,.35]); lvl[nb2]=Math.max(lvl[nb2]||0,1); });
+    });
+    walk(f,IN,'a','up'); walk(f,OUT,'b','down');
+  }
+  N.forEach(n=>{
+    let o= f ? (lvl[n.id]===2?1:lvl[n.id]===1?.5:.1) : (nodeActive(n)?1:.12);
+    if(techMode && n.k!=='part' && n.id!==f) o=Math.min(o,.07);
+    n.el.style.opacity=o; n.plate.material.opacity=o;
+    n.el.classList.toggle('sel',n.id===curSel);
+    n.el.classList.toggle('hov',!curSel && n.id===hoverId);
+    n._o=o;
+  });
+  GH.forEach(g=>{
+    const o=g.n._o, on=g.n.id===f;
+    g.el.style.opacity= on?1:Math.min(o,.85);
+    g.el.classList.toggle('sel',g.n.id===curSel); g.el.classList.toggle('hov',!curSel&&g.n.id===hoverId);
+    g.link.visible= on && view==='graph';
+  });
+  edgeObjs.forEach(e=>{
+    let col= e.typ==='evo'?0xc084fc : e.isTech?0xb08a3a : 0x5b6b88, op= e.isTech?.35:.18, showL=false;
+    if(f){ const s=est.get(e); if(s){ col= e.typ==='evo'?0xc084fc : s[0]==='up'?0xfbbf24:0x22d3ee; op=s[1]===1?.95:.3; showL=s[1]===1 && e.isTech; } else op=.03; }
+    else if(techMode){ if(e.isTech){ col=e.typ==='evo'?0xc084fc:0xfbbf24; op=.75; } else op=.02; }
+    else if(curScn!=='all'){ const on=byId[e.a].t.includes(curScn)&&byId[e.b].t.includes(curScn); col=on?0x22d3ee:0x5b6b88; op=on?.85:.04; }
+    e.line.material.color.set(col); e.line.material.opacity=op;
+    e.cone.material.color.set(col); e.cone.material.opacity=Math.min(1,op+.1);
+    if(showL){ const s=est.get(e); e.lbl.position.copy(e.curve.getPoint(s&&s[0]==='up'?.16:.84)).setZ(.4); }
+    e.lbl.visible = showL && view==='graph';
+  });
+}
+function showTechIntro(){
+  panel.innerHTML=`<button id="back">← 回總覽</button>
+  <h1 style="margin-top:12px">◆ 技術鏈</h1>
+  <p>只留下技術／零組件之間的關係，看「什麼材料做成什麼元件、元件組成什麼光引擎、最後裝進哪個系統」。廠商卡片淡化。</p>
+  <h2>線的顏色</h2>
+  <ul>
+   <li><b style="color:#fbbf24">黃線</b>＝材料／組成流向（上游 → 下游）；<b>滑過或點選技術卡片</b>會在線上標出關係文字</li>
+   <li><b style="color:#c084fc">紫線</b>＝技術演進或替代，例如 100G → 200G、200G 換 1060nm、快而窄 → 慢而寬、200G 過不了改由矽光接手</li>
+   <li>虛線＝推論、開發中或尚未定案</li>
+  </ul>
+  <h2>三條主線</h2>
+  <ul>
+   <li><b>VCSEL 路線</b>：GaAs 基板 → 850nm／200G／1060nm VCSEL＋GaAs PD → 線性 Driver／TIA、透鏡、插座 → VCSEL NPO 光引擎 → NVL576 跨櫃</li>
+   <li><b>矽光子路線</b>：InP 基板 → CW 雷射＋矽光子 PIC＋InGaAs PD → 矽光 NPO／CPO → NVL576 跨櫃（同一位置競爭）</li>
+   <li><b>Micro LED 路線</b>：GaN → Micro LED → 光引擎／主動光纜（ALC）</li>
+  </ul>
+  <p class="sub">滑過或點選技術卡片，只追技術之間的上下游；再按一次「只看技術鏈」回到完整圖。</p>`;
+  panel.querySelector('#back').onclick=()=>{ techMode=false; document.getElementById('techBtn').classList.remove('on'); curSel=null; applyStyle(); showIntro(); };
+}
+function fitGraph(){
+  const xs=N.map(n=>n.pos.x), ys=N.map(n=>n.pos.y).concat(GH.map(g=>g.pos.y));
+  const minX=Math.min(...xs)-CW/2-3, maxX=Math.max(...xs)+CW/2+3, maxY=5, minY=Math.min(...ys)-CH/2-3;
+  const w=maxX-minX, h=maxY-minY, cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), asp=stage.clientWidth/stage.clientHeight;
+  const top=Math.min(.3,(document.getElementById('topbar').offsetHeight+24)/stage.clientHeight);
+  const d=Math.max((w/2)/(t*asp),(h/2)/(t*(1-top)))*1.02;
+  const yc=cy+d*t*top;
+  camera.position.set(cx,yc,d); controls.target.set(cx,yc,0); controls.update();
+}
+
+
+/* ---------------- 側欄 ---------------- */
+const panel=document.getElementById('panel');
+function chip(k){return `<span class="chip" style="color:var(${KIND[k].css});border-color:var(${KIND[k].css})">${KIND[k].n}</span>`;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function fmtLine(s){ return esc(s).replace(/⚠️/g,'<span class="warn">⚠️</span>'); }
+function showIntro(){
+  panel.innerHTML = `
+  <h1>VCSEL 光通訊供應鏈</h1>
+  <div class="sub">整理自〈VCSEL 重回光通訊（上）（下）〉vocus.cc，2026-11｜台股股價：yfinance 2026-11-24</div>
+  <p>AI 機櫃從單櫃（NVL72）擴到 8 櫃（NVL576），跨櫃距離超過銅線極限（200G 被動銅線只有 1–2 公尺），scale-up 開始「光進銅退」。VCSEL（垂直共振腔面射型雷射，GaAs 材料）因為省電、成熟、GaAs 產能充裕，重新成為跨櫃光源候選，和「矽光子＋InP CW 雷射」、Micro LED 競爭。</p>
+  <h2>怎麼看這張圖</h2>
+  <ul>
+    <li>由左到右＝上游到下游：基板 → 磊晶 → 晶片 → 元件（下方接介面 IC）→ 光纖連接 → 光引擎模組 → 系統客戶。紫色的測試設備是跨層的，放在磊晶欄下方。</li>
+    <li>每一欄分兩段：上段<b style="color:#fbbf24">虛線膠囊＝技術／零組件</b>（例如 850nm VCSEL、光纖），下段<b>實心卡片＝供應廠商</b>，卡片左下標示台股／國際／中國，右下是代號。</li>
+    <li><b>滑鼠移到卡片上</b>：亮出它的上游（橘線）和下游（青線），淡色是再往外一層。<b>點一下</b>鎖定，側欄顯示文章細節、數字與股價；點空白處取消。</li>
+    <li>左上可以直接搜尋公司名稱或代號。</li>
+    <li><b>虛線框的廠商卡＝跨層分身</b>：垂直整合的公司（例如 Lumentum、Coherent、Broadcom、光環）主卡放在主要業務那層，其他參與的層級放分身卡並寫出角色；屬於該層業務的供應線從分身卡拉出（例如 Broadcom 的 NPO 光引擎從 L6 分身出發）。滑過任一張，主卡和分身會一起亮並用白色虛線連起來。</li>
+    <li><b style="color:#fbbf24">◆ 只看技術鏈</b>：淡化廠商，只看技術之間的材料流（黃線）與技術演進／替代（紫線），線上會標出關係。</li>
+    <li>上方「情境」：切換不同技術路線勝出時，哪些公司在受惠路徑上。</li>
+    <li>實線＝文章寫明的供應關係；虛線＝開發中、推論或未證實。</li>
+    <li>「NPO 光引擎拆解」：看一個 3.2T VCSEL 光引擎由哪些零件組成。</li>
+  </ul>
+  <h2>四個關鍵時間點</h2>
+  <ul>
+    <li><b>2H27</b>：100G 850nm VCSEL NPO 元件開始出貨（營收最早）</li>
+    <li><b>2028</b>：NVL576 跨櫃裝機；1060nm IEEE 標準預計定案；斗山、Panasonic 等國際新產能也在此時</li>
+    <li><b>200G</b>：高溫可靠度能否過關，決定 VCSEL 是一代題材還是長期路線</li>
+    <li><b>2029–30</b>：microVCSEL 晶片對晶片（慢而寬）</li>
+  </ul>
+  <h2>情境說明</h2>
+  <ul>${Object.entries(SCN).filter(([k])=>k!=='all').map(([k,v])=>`<li>${esc(v)}</li>`).join('')}</ul>
+  <p class="sub">⚠️ 文章中「研判」「推論」「試算」為作者判斷；本頁不構成投資建議。</p>`;
+}
+const VCOL={'證實':'#34d399','部分證實':'#fbbf24','查無':'#94a3b8','反證':'#f87171'};
+function verItem(x){
+  return `<div class="vitem"><span class="vtag" style="color:${VCOL[x.v]};border-color:${VCOL[x.v]}">${esc(x.v)}</span>
+  <div class="vo"><b>原文：</b>${esc(x.o)}</div><div class="vr"><b>查證：</b>${esc(x.r)}</div>
+  ${x.s&&x.s.length?`<div class="vs">${x.s.map(z=>`<a href="${z.u}" target="_blank" rel="noopener">${esc(z.n)}</a>`).join('・')}</div>`:''}</div>`;
+}
+function relList(ids,dir){
+  if(!ids.length) return '<li><span>—</span></li>';
+  return ids.map(o=>{const n=byId[o.id]; return `<li><a data-id="${n.id}">${esc(n.name)}${n.code?' '+n.code:''}</a> <span>${esc(o.lab||'')}${o.typ==='evo'?'（技術演進／替代）':o.dash?'（推論／開發中）':''}</span>${o.orig&&o.orig!==o.lab?`<div class="origlab">原文標示：${esc(o.orig)}</div>`:''}</li>`;}).join('');
+}
+function showNode(id){
+  const n=byId[id];
+  const ups=edgeObjs.filter(e=>e.b===id).map(e=>({id:e.a,lab:e.lab,dash:e.dash,typ:e.typ,orig:EORIG[e.a+'|'+e.b]}));
+  const downs=edgeObjs.filter(e=>e.a===id).map(e=>({id:e.b,lab:e.lab,dash:e.dash,typ:e.typ,orig:EORIG[e.a+'|'+e.b]}));
+  const grp=arr=>{ const t=arr.filter(o=>byId[o.id].k==='part'), c=arr.filter(o=>byId[o.id].k!=='part');
+    if(!t.length&&!c.length) return '<ul class="rel"><li><span>—</span></li></ul>';
+    return (t.length?`<div class="relh tech">◆ 技術／零組件</div><ul class="rel">${relList(t)}</ul>`:'')+(c.length?`<div class="relh co">● 供應廠商</div><ul class="rel">${relList(c)}</ul>`:''); };
+  const sc=n.t.map(t=>`<span class="chip">${{s850:'850nm',s1060:'1060nm',sSW:'慢而寬',sSiP:'矽光子',sAAOI:'AAOI 鏈',sUL:'Micro LED'}[t]}</span>`).join('');
+  panel.innerHTML=`
+   <button id="back">← 回總覽</button>
+   <h1 style="margin-top:12px">${esc(n.name)} ${n.code?`<span style="color:var(--muted);font-size:21px">${esc(n.code)}</span>`:''}</h1>
+   <div class="sub">${chip(n.k)} ${esc(LAYERS[n.l].name)}</div>
+   ${sc?`<div>${sc}</div>`:''}
+   ${n.f?`<div class="fin">${esc(n.f)}</div>`:''}
+   ${ALSO[n.id]?`<h2>跨層參與</h2><ul><li><b>主要：${esc(SHORT[n.l])}</b></li>${ALSO[n.id].map(([l,r])=>`<li><b>${esc(SHORT[l])}</b>：${fmtLine(r)}</li>`).join('')}</ul>`:''}
+   <h2>文章重點<span class="srcnote">原文內容</span></h2><ul>${n.d.map(x=>`<li>${fmtLine(x)}</li>`).join('')}</ul>
+   ${VER[n.id]?`<div class="vbox"><div class="vh">🔎 查證比對（2026-11-25）</div>${VER[n.id].map(verItem).join('')}</div>`:''}
+   <h2>上游（供應給它）</h2>${grp(ups)}
+   <h2>下游（它供應給）</h2>${grp(downs)}`;
+  panel.querySelector('#back').onclick=()=>{curSel=null;applyStyle();showIntro();};
+  panel.querySelectorAll('a[data-id]').forEach(a=>a.onclick=()=>select(a.dataset.id));
+  panel.scrollTop=0;
+}
+function select(id){
+  if(view!=='graph') setView('graph');
+  curSel=id; applyStyle(); showNode(id);
+}
+
+/* ---------------- 點擊 3D 物件 ---------------- */
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+let downXY=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downXY||Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>5) return;
+  const r=renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const pool= view==='graph'? meshes : modParts.map(p=>p.group);
+  const hit=ray.intersectObjects(pool,view!=='graph')[0];
+  if(!hit){ if(view==='graph'){curSel=null;applyStyle();showIntro();} else showModIntro(); return; }
+  if(view==='graph') select(hit.object.userData.id);
+  else { let o=hit.object; while(o && !o.userData.pid) o=o.parent; if(o) showPart(o.userData.pid); }
+});
+
+/* ---------------- NPO 光引擎拆解視圖（寫實版） ---------------- */
+const modGroup=new THREE.Group(); modGroup.visible=false; scene.add(modGroup);
+const pmrem=new THREE.PMREMGenerator(renderer);
+const envTex=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+dl.shadow.mapSize.set(2048,2048);
+Object.assign(dl.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:400});
+dl.shadow.bias=-0.0005;
+
+/* 材質 */
+const std=(o)=>new THREE.MeshStandardMaterial(o);
+const MAT={
+  copper:std({color:0xc47b4e,metalness:1,roughness:.3}),
+  nickel:std({color:0xc9cdd3,metalness:1,roughness:.2}),
+  gold:std({color:0xe8b94f,metalness:1,roughness:.25}),
+  brass:std({color:0xc9a24a,metalness:1,roughness:.3}),
+  steel:std({color:0xa9b1bc,metalness:1,roughness:.28}),
+  black:std({color:0x18191d,metalness:0,roughness:.5}),
+  socket:std({color:0x26282d,metalness:0,roughness:.75}),
+  rubber:std({color:0x0f1013,metalness:0,roughness:.92}),
+  tim:std({color:0x8a8f96,metalness:0,roughness:.95}),
+  aqua:std({color:0x1fb3c0,metalness:0,roughness:.4}),
+  ceramic:std({color:0x9c7b52,metalness:.2,roughness:.5}),
+  pkg:std({color:0x2a3324,metalness:.1,roughness:.6}),
+  gaas:std({color:0x5b5f70,metalness:.55,roughness:.25}),
+  glass:std({color:0xdfe7ee,metalness:.1,roughness:.05}),
+  emitter:std({color:0x2a0000,emissive:0xff3020,emissiveIntensity:1.3}),
+  pdAp:std({color:0x1a1f5c,metalness:.3,roughness:.12,emissive:0x2a40ff,emissiveIntensity:.35}),
+  lens:new THREE.MeshPhysicalMaterial({color:0xe6eeff,metalness:0,roughness:.04,transmission:.92,thickness:1.6,ior:1.52,transparent:true}),
+  beamTX:new THREE.MeshBasicMaterial({color:0xff3b2f,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false}),
+  beamRX:new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false})
+};
+const FIBER_COLORS=[0x1f5fd6,0xf28a1c,0x2fa14a,0x8b5a2b,0x7d8790,0xf2f2f2,0xd62828,0x222222,0xf2d22e,0x7b3fbf,0xf29bb2,0x39c6c6];
+const fiberMats=FIBER_COLORS.map(c=>std({color:c,metalness:0,roughness:.45}));
+
+/* 小工具 */
+function shade(o){o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});return o;}
+function box(w,h,d,mat,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);return shade(m);}
+function inst(geo,mat,pts,rotX=0,rotZ=0){
+  const im=new THREE.InstancedMesh(geo,mat,pts.length), q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX,0,rotZ)), m=new THREE.Matrix4(), s=new THREE.Vector3(1,1,1);
+  pts.forEach((p,i)=>{m.compose(new THREE.Vector3(...p),q,s);im.setMatrixAt(i,m);}); return shade(im);
+}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+function tube(points,r,mat,seg=48){return shade(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),seg,r,8,false),mat));}
+function label(text,pid,x,y,z,parent){
+  const dv=document.createElement('div'); dv.className='mlabel'; dv.textContent=text; dv.style.pointerEvents='auto';
+  dv.addEventListener('click',ev=>{ev.stopPropagation();showPart(pid);});
+  const lo=new CSS2DObject(dv); lo.position.set(x,y,z); parent.add(lo); return lo;
+}
+
+/* 幾何常數（單位≈mm；晶片與出光孔為可視性略放大） */
+const BW=150, BD=130;
+const SITES=[[55,0,0],[-55,0,Math.PI],[0,-48,Math.PI/2],[0,48,-Math.PI/2]];
+const SUB_TOP=1.6, LENS_Y0=SUB_TOP+0.55, COLD_Y0=5.0;
+const MIR_TX=2.016, MIR_RX=0.672;           // 透鏡內 45° 全反射面高度（發射列／接收列）
+const X_TX=-0.4, X_PD=-1.8;                 // VCSEL 與 PD 陣列位置
+const ARR_Z=[-3.3,-1.1,1.1,3.3];
+const EMIT_Z=ARR_Z.flatMap(c=>[...Array(8)].map((_,i)=>c+(i-3.5)*0.25));
+
+/* ---------- 主機板＋XPU（不移動） ---------- */
+function buildHost(){
+  const g=new THREE.Group();
+  const tex=canvasTex(2048,1776,(c,W,H)=>{
+    const s=W/BW, P=(x,z)=>[(x+BW/2)/BW*W,(z+BD/2)/BD*H];
+    c.fillStyle='#0d3a29'; c.fillRect(0,0,W,H);
+    for(let i=0;i<6000;i++){c.fillStyle=`rgba(255,255,255,${Math.random()*0.03})`;c.fillRect(Math.random()*W,Math.random()*H,3,3);}
+    c.lineCap='round'; c.lineJoin='round';
+    SITES.forEach(([sx,sz,rot])=>{
+      const ux=Math.cos(rot), uz=-Math.sin(rot), vx=-uz, vz=ux, dist=Math.hypot(sx,sz);
+      for(let i=-18;i<=18;i++){
+        const off=i*0.5;
+        const pts=[[ux*30+vx*off*0.7,uz*30+vz*off*0.7],[ux*35+vx*off,uz*35+vz*off],[ux*(dist-13.5)+vx*off,uz*(dist-13.5)+vz*off]];
+        c.strokeStyle= i%6===0?'rgba(120,180,140,.35)':'rgba(214,170,80,.55)'; c.lineWidth=(i%6===0?0.12:0.2)*s;
+        c.beginPath(); pts.forEach((p,k)=>{const [a,b]=P(p[0],p[1]); k?c.lineTo(a,b):c.moveTo(a,b);}); c.stroke();
+      }
+      c.strokeStyle='#e9eef2'; c.lineWidth=0.25*s; const [a,b]=P(sx-14,sz-14); c.strokeRect(a,b,28*s,28*s);
+      c.fillStyle='#e9eef2'; c.font=`${2.6*s}px monospace`; const [tx,ty]=P(sx-13,sz+17); c.fillText(`NPO${SITES.findIndex(q=>q[0]===sx&&q[1]===sz)+1}`,tx,ty);
+    });
+    for(let i=0;i<900;i++){const x=(Math.random()-.5)*BW*0.95, z=(Math.random()-.5)*BD*0.95; if(Math.abs(x)<32&&Math.abs(z)<32) continue;
+      const [a,b]=P(x,z); c.fillStyle='rgba(200,160,80,.6)'; c.beginPath(); c.arc(a,b,0.35*s,0,7); c.fill(); c.fillStyle='#0a2a1e'; c.beginPath(); c.arc(a,b,0.16*s,0,7); c.fill();}
+    c.strokeStyle='#e9eef2'; c.lineWidth=.25*s; {const [a,b]=P(-31,-31); c.strokeRect(a,b,62*s,62*s);}
+    c.fillStyle='#e9eef2'; c.font=`${3*s}px monospace`; {const [a,b]=P(-30,-33); c.fillText('U1  XPU / SWITCH',a,b);}
+    c.font=`${2.2*s}px monospace`; {const [a,b]=P(-72,61); c.fillText('SCALE-UP TRAY  NPO REF. DESIGN (ILLUSTRATIVE)',a,b);}
+    [[-70,-60],[70,-60],[-70,60],[70,60]].forEach(([x,z])=>{const [a,b]=P(x,z); c.fillStyle='#d9b45a'; c.beginPath(); c.arc(a,b,2.2*s,0,7); c.fill(); c.fillStyle='#05140e'; c.beginPath(); c.arc(a,b,1.3*s,0,7); c.fill();});
+  });
+  const edge=std({color:0x3b4a33,roughness:.8}), top=std({map:tex,roughness:.5,metalness:.05});
+  const board=new THREE.Mesh(new THREE.BoxGeometry(BW,2.4,BD),[edge,edge,top,edge,edge,edge]); board.position.y=-1.2; board.receiveShadow=true; g.add(board);
+  // XPU 封裝：基板＋被動元件＋鍍鎳上蓋
+  g.add(box(60,1.6,60,MAT.pkg,0,0,0));
+  const caps=[]; for(let x=-28.5;x<=28.5;x+=1.5) for(let z=-28.5;z<=28.5;z+=1.5){ if(Math.abs(x)<24.5&&Math.abs(z)<24.5) continue; if(Math.random()<.55) caps.push([x,1.6+0.25,z]); }
+  g.add(inst(new THREE.BoxGeometry(1.0,0.5,0.5),MAT.ceramic,caps));
+  g.add(box(46,2.6,46,MAT.nickel,0,1.6,0));
+  g.add(box(44,0.05,44,std({color:0xb7bcc4,metalness:1,roughness:.45}),0,4.2,0));
+  // 主機板上的被動元件
+  const smd=[]; for(let i=0;i<260;i++){const x=(Math.random()-.5)*BW*0.92, z=(Math.random()-.5)*BD*0.92;
+    if(Math.abs(x)<33&&Math.abs(z)<33) continue; if(SITES.some(([sx,sz])=>Math.abs(x-sx)<16&&Math.abs(z-sz)<16)) continue; smd.push([x,0.35,z]);}
+  g.add(inst(new THREE.BoxGeometry(1.6,0.7,0.8),MAT.ceramic,smd));
+  // 其他三個已組裝的光引擎
+  SITES.slice(1).forEach(([sx,sz,rot])=>{
+    const e=new THREE.Group(); e.position.set(sx,0,sz); e.rotation.y=rot;
+    e.add(buildSocket()); const sb=buildSubstrate(); sb.position.y=0.6; e.add(sb);
+    const ic=buildIC(); ic.position.y=SUB_TOP; e.add(ic);
+    const ln=buildLens(false); ln.position.y=LENS_Y0; e.add(ln);
+    const fb=buildFiber(false); fb.position.y=LENS_Y0; e.add(fb);
+    g.add(e);
+  });
+  label('主機板＋XPU／交換器（SerDes）','host',-22,6,30,g);
+  return g;
+}
+
+/* ---------- 插座（LGA） ---------- */
+function buildSocket(){
+  const g=new THREE.Group();
+  const sh=new THREE.Shape(); sh.moveTo(-13,-13); sh.lineTo(13,-13); sh.lineTo(13,13); sh.lineTo(-13,13); sh.lineTo(-13,-13);
+  const hole=new THREE.Path(); hole.moveTo(-9.8,-9.8); hole.lineTo(-9.8,9.8); hole.lineTo(9.8,9.8); hole.lineTo(9.8,-9.8); hole.lineTo(-9.8,-9.8); sh.holes.push(hole);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:2,bevelEnabled:true,bevelThickness:.15,bevelSize:.15,bevelSegments:2}); geo.rotateX(-Math.PI/2);
+  const fr=new THREE.Mesh(geo,MAT.socket); g.add(shade(fr));
+  const pins=[]; for(let x=-9.1;x<=9.1;x+=0.65) for(let z=-9.1;z<=9.1;z+=0.65) pins.push([x,0.28,z]);
+  g.add(inst(new THREE.BoxGeometry(.22,.5,.16),MAT.gold,pins,0,0.35));
+  [[-11.5,-11.5],[11.5,-11.5],[-11.5,11.5],[11.5,11.5]].forEach(([x,z])=>{
+    const sc=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.5,20),MAT.steel); sc.position.set(x,2.4,z); g.add(shade(sc));
+    const sl=box(1.1,.08,.18,MAT.black,x,2.62,z); g.add(sl);
+  });
+  [[-10.6,0],[10.6,0]].forEach(([x,z])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1.2,12),MAT.steel); p.position.set(x,2.5,z+8.5); g.add(shade(p));});
+  return g;
+}
+
+/* ---------- 光引擎基板 ---------- */
+function buildSubstrate(){
+  const g=new THREE.Group();
+  const P=(x,z,W)=>[(x+9.5)/19*W,(z+9.5)/19*W];
+  const topTex=canvasTex(1024,1024,(c,W)=>{
+    const s=W/19; c.fillStyle='#233a2b'; c.fillRect(0,0,W,W);
+    for(let i=0;i<2500;i++){c.fillStyle=`rgba(255,255,255,${Math.random()*0.03})`;c.fillRect(Math.random()*W,Math.random()*W,2,2);}
+    c.lineWidth=.07*s; c.strokeStyle='rgba(214,170,80,.45)';
+    for(let i=0;i<36;i++){const z=-8.2+i*0.47;
+      [[5.6,9.2,1],[-5.9,-9.2,-1]].forEach(([x0,x1,d])=>{c.beginPath(); let [a,b]=P(x0,z,W); c.moveTo(a,b); [a,b]=P(x0+d*1.2,z+(i%2?.2:-.2),W); c.lineTo(a,b); [a,b]=P(x1,z+(i%2?.2:-.2),W); c.lineTo(a,b); c.stroke();});}
+    c.fillStyle='#e2b553';
+    EMIT_Z.forEach(z=>{[[2.7,.18],[-0.05,.15],[-3.25,.18],[-1.45,.15]].forEach(([x,w])=>{const [a,b]=P(x,z-.07,W); c.fillRect(a,b,w*s,.14*s);});});
+    ARR_Z.forEach(z=>{[[X_TX-.3,.6],[X_PD-.32,.64]].forEach(([x,w])=>{const [a,b]=P(x,z-1.2,W); c.fillStyle='rgba(226,181,83,.7)'; c.fillRect(a,b,w*s,2.4*s);});});
+    [[-8.6,-8.6],[8.6,-8.6],[-8.6,8.6]].forEach(([x,z])=>{const [a,b]=P(x,z,W); c.fillStyle='#e2b553'; c.beginPath(); c.arc(a,b,.25*s,0,7); c.fill();});
+    c.fillStyle='rgba(235,240,245,.85)'; c.font=`${.6*s}px monospace`; {const [a,b]=P(-8.6,9.0,W); c.fillText('3.2T VCSEL OE  4x(1x8) TX/RX',a,b);}
+  });
+  const botTex=canvasTex(512,512,(c,W)=>{c.fillStyle='#1d2a20';c.fillRect(0,0,W,W);c.fillStyle='#d9ad4f';const n=29,p=W/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){c.fillRect(i*p+p*.2,j*p+p*.2,p*.6,p*.6);}});
+  const side=std({color:0x2c3a2c,roughness:.7});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(19,1.0,19),[side,side,std({map:topTex,roughness:.45,metalness:.1}),std({map:botTex,roughness:.4,metalness:.4}),side,side]);
+  m.position.y=0.5; g.add(shade(m));
+  const pass=[]; for(let i=0;i<26;i++){pass.push([-8.6+i*0.68,1.12,8.6]); pass.push([-8.6+i*0.68,1.12,-8.6]);}
+  g.add(inst(new THREE.BoxGeometry(.4,.24,.22),MAT.ceramic,pass));
+  return g;
+}
+
+/* ---------- Driver／TIA 裸晶 ---------- */
+function dieTex(){return canvasTex(256,900,(c,W,H)=>{
+  c.fillStyle='#363b52'; c.fillRect(0,0,W,H);
+  for(let i=0;i<140;i++){const x=12+Math.random()*(W-60),y=12+Math.random()*(H-60),w=10+Math.random()*50,h=10+Math.random()*80; c.fillStyle=`hsla(${220+Math.random()*60},25%,${28+Math.random()*18}%,.9)`; c.fillRect(x,y,w,h);}
+  c.strokeStyle='rgba(255,255,255,.08)'; for(let y=0;y<H;y+=6){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
+  c.fillStyle='#d9b45a'; for(let y=10;y<H-10;y+=27){c.fillRect(2,y,9,14);c.fillRect(W-11,y,9,14);}
+});}
+const DIE_TEX=dieTex();
+function buildIC(){
+  const g=new THREE.Group();
+  const side=MAT.gaas, top=std({map:DIE_TEX,metalness:.5,roughness:.22});
+  [[4.2,2.6],[-4.6,2.4]].forEach(([x,w])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.3,9.2),[side,side,top,side,side,side]); m.position.set(x,.15,0); g.add(shade(m));});
+  return g;
+}
+function buildBonds(){
+  const g=new THREE.Group();
+  EMIT_Z.forEach(z=>{
+    g.add(tube([[2.95,.3,z],[1.6,.75,z],[0.2,.6,z],[-0.15,.15,z]],.022,MAT.gold,14));
+    g.add(tube([[-3.35,.3,z],[-2.9,.7,z],[-2.0,.55,z],[-1.55,.15,z]],.022,MAT.gold,14));
+  });
+  return g;
+}
+
+/* ---------- VCSEL／PD 陣列 ---------- */
+const txBeams=[], rxBeams=[];
+function buildArray(kind){
+  const g=new THREE.Group(); const x=kind==='tx'?X_TX:X_PD;
+  ARR_Z.forEach(z=>g.add(box(kind==='tx'?.5:.56,.15,2.2,MAT.gaas,x,0,z)));
+  const ap=EMIT_Z.map(z=>[x,.16,z]);
+  g.add(inst(new THREE.CylinderGeometry(kind==='tx'?.05:.08,kind==='tx'?.05:.08,.02,16),kind==='tx'?MAT.emitter:MAT.pdAp,ap));
+  g.add(inst(new THREE.BoxGeometry(.12,.02,.12),MAT.gold,EMIT_Z.map(z=>[x+(kind==='tx'?.17:.2),.16,z])));
+  const bg=new THREE.CylinderGeometry(.035,.035,1,6);
+  EMIT_Z.forEach(z=>{const b=new THREE.Mesh(bg,kind==='tx'?MAT.beamTX:MAT.beamRX); b.position.set(x,0,z); g.add(b); (kind==='tx'?txBeams:rxBeams).push(b);});
+  return g;
+}
+
+/* ---------- 透鏡（45° 全反射轉折） ---------- */
+function buildLens(withBeams=true){
+  const g=new THREE.Group();
+  const sh=new THREE.Shape(); sh.moveTo(-2.5,0); sh.lineTo(2.5,0); sh.lineTo(2.5,2.4); sh.lineTo(0,2.4); sh.lineTo(-2.5,0);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:12,bevelEnabled:false}); geo.translate(0,0,-6);
+  const m=new THREE.Mesh(geo,MAT.lens); m.castShadow=true; g.add(m);
+  const hemi=new THREE.SphereGeometry(.11,12,6,0,Math.PI*2,0,Math.PI/2);
+  g.add(inst(hemi,MAT.lens,[...EMIT_Z.map(z=>[X_TX,0,z]),...EMIT_Z.map(z=>[X_PD,0,z])],Math.PI));
+  g.add(inst(hemi,MAT.lens,[...EMIT_Z.map(z=>[2.5,MIR_TX,z]),...EMIT_Z.map(z=>[2.5,MIR_RX,z])],0,-Math.PI/2));
+  [[-2.3,-5.6],[2.3,-5.6],[-2.3,5.6],[2.3,5.6]].forEach(([x,z])=>g.add(box(.35,.55,.35,MAT.lens,x,-.55,z)));
+  [-5.3,5.3].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,3.2,16),MAT.steel); p.rotation.z=Math.PI/2; p.position.set(4.0,1.34,z); g.add(shade(p));});
+  if(withBeams){
+    const t=new THREE.CylinderGeometry(.035,.035,1,6); t.rotateZ(Math.PI/2);
+    EMIT_Z.forEach(z=>{
+      const a=new THREE.Mesh(t,MAT.beamTX); a.scale.x=2.5-X_TX; a.position.set((2.5+X_TX)/2,MIR_TX,z); g.add(a);
+      const b=new THREE.Mesh(t,MAT.beamRX); b.scale.x=2.5-X_PD; b.position.set((2.5+X_PD)/2,MIR_RX,z); g.add(b);
+    });
+  }
+  return g;
+}
+
+/* ---------- MT 插芯＋帶狀光纖＋MPO ---------- */
+function buildFiber(full=true){
+  const g=new THREE.Group();
+  g.add(box(7,2.6,12,MAT.black,6.1,-.1,0));
+  const zs= full? EMIT_Z : [...Array(8)].map((_,i)=>-3.5+i);
+  g.add(inst(new THREE.CylinderGeometry(.07,.07,.02,10),MAT.glass,[...zs.map(z=>[2.58,MIR_TX,z]),...zs.map(z=>[2.58,MIR_RX,z])],0,Math.PI/2));
+  [-5.3,5.3].forEach(z=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.05,16),MAT.rubber); h.rotation.z=Math.PI/2; h.position.set(2.57,1.34,z); g.add(h);});
+  g.add(box(3,2.0,10,MAT.rubber,11.1,.35,0));
+  [MIR_TX,MIR_RX].forEach((y,row)=>zs.forEach((z,i)=>{
+    const mat=fiberMats[(i+row*6)%12];
+    const pts= full? [[9.6,y,z],[15,y,z],[23,y+2.5,z*.85],[32,y+7,z*.7],[40,y+10.5,z*.55],[44.5,y+11.5,z*.5]] : [[9.6,y,z],[14,y,z],[19,y+1.2,z*.9],[24,y+2.4,z*.85]];
+    g.add(tube(pts,.11,mat,full?40:16));
+  }));
+  if(!full) return g;
+  const yc=(MIR_TX+MIR_RX)/2+11.5;
+  const bt=new THREE.Mesh(new THREE.CylinderGeometry(3.0,2.0,6,24),MAT.rubber); bt.rotation.z=-Math.PI/2; bt.position.set(47,yc,0); g.add(shade(bt));
+  g.add(box(24,7.5,12,MAT.aqua,62,yc-3.75,0));
+  g.add(box(10,.8,3,MAT.aqua,61,yc+3.75,0));
+  g.add(box(2,3.4,9,MAT.black,75,yc-1.7,0));
+  [-3.2,3.2].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,2.5,12),MAT.steel); p.rotation.z=Math.PI/2; p.position.set(77,yc,z); g.add(shade(p));});
+  return g;
+}
+
+/* ---------- 液冷冷板 ---------- */
+function buildCold(){
+  const g=new THREE.Group();
+  g.add(box(17,.3,17,MAT.tim,0,0,0));
+  g.add(box(21,2.5,21,MAT.copper,0,.3,0));
+  const fins=[]; for(let x=-9.5;x<=9.5;x+=.7) fins.push([x,.3+1.25,10.55]);
+  g.add(inst(new THREE.BoxGeometry(.35,1.8,.12),MAT.copper,fins));
+  g.add(box(19,1.3,19,MAT.nickel,0,2.8,0));
+  [[-8.3,-8.3],[8.3,-8.3],[-8.3,8.3],[8.3,8.3]].forEach(([x,z])=>{const s=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.5,6),MAT.steel); s.position.set(x,4.35,z); g.add(shade(s));});
+  [[-5,-4,0x2f6fe0],[-5,4,0xd8342c]].forEach(([x,z,col])=>{
+    const f=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.2,2.6,20),MAT.brass); f.position.set(x,4.1+1.3,z); g.add(shade(f));
+    const r=new THREE.Mesh(new THREE.TorusGeometry(1.05,.18,8,24),MAT.brass); r.rotation.x=Math.PI/2; r.position.set(x,6.2,z); g.add(r);
+    g.add(tube([[x,6.4,z],[x,10,z],[x-5,14,z*1.3],[x-16,16,z*1.6],[x-30,16.5,z*1.8]],1.25,MAT.rubber,40));
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(1.32,1.32,.8,20),std({color:col,roughness:.5})); band.position.set(x,8.4,z); g.add(band);
+  });
+  return g;
+}
+
+/* ---------- 組裝成拆解堆疊 ---------- */
+const PARTS=[
+ {pid:'liquid',name:'液冷冷板（銅底＋鍍鎳蓋＋接頭）',order:7,d:['Rubin Ultra 每個 Switch Tray 約 16 個 NPO、總功耗 >300W，需獨立液冷冷板（專家訪談）','結構示意：導熱墊（TIM）貼在晶片上方 → 銅底板（內有微流道）→ 鍍鎳上蓋 → 兩個接頭接冷卻液進／出（藍＝進、紅＝出）','200G VCSEL 若需 TEC 控溫，系統要多一套溫控或更強液冷'],links:['p_npo']},
+ {pid:'fiber',name:'MT 插芯＋帶狀光纖＋MPO',order:6,d:['MT 插芯以兩根導引銷對準透鏡出光面；示意為 2 排 × 32 芯：上排發射、下排接收','帶狀光纖用 12 色色碼；末端 MPO 連接器，OM4 多模業界以水藍色（aqua）外殼辨識','200G 在 OM4 只跑 30 公尺，50 公尺需康寧客製光纖；1060nm 需新光纖','慢而寬時代：1,024 XPU 叢集約 13 萬條光纖 → 價值轉向高密度光纖與連接器'],links:['p_mmf','p_conn','corning','senko','bizlink']},
+ {pid:'lens',name:'塑膠透鏡陣列（45° 轉折）',order:5,d:['VCSEL 垂直往上發光；透鏡內的 45° 全反射面把光轉成水平，聚焦進 MT 插芯的光纖。回來的光反向轉折，往下打到 PD','底面與出光面各有一排微透鏡（每通道一顆），四支腳把透鏡架在晶片上方','對準容差約 10µm；主動對準良率優於被動（ficonTEC 等設備）'],links:['p_lens','ficontec']},
+ {pid:'vcsel',name:'VCSEL 陣列 ×4（1×8，GaAs）',order:4,d:['Broadcom 3.2T：4 組 1×8 VCSEL，每通道 100–128G；每顆陣列 8 個出光孔、間距約 250µm','紅色光束＝發射光（850nm 實際上肉眼看不見）','VCSEL 用量是 800G 模組的 4 倍；陣列一顆壞整組不能用 → 晶圓均勻度與良率','台廠位置：全新（磊晶）、穩懋（代工）、宏捷科／光環（850nm 第二來源）'],links:['p_vcsel850','p_vcsel200','win','vpec','awsc','truelight','broadcom','coherent']},
+ {pid:'pd',name:'光偵測器陣列 ×4（1×8）',order:4,d:['接收端，850nm 用 GaAs PD；1060nm 需 InGaAs PD','藍色光束＝從光纖回來、經透鏡轉折打到 PD 的接收光','200G PD 單價 2 美元以上（100G 約 0.3 美元）'],links:['p_pd','gcs','iet','vpec']},
+ {pid:'ic',name:'線性 Driver＋TIA（裸晶＋金線）',order:3,d:['NPO 只需線性 driver 與 TIA，不需 DSP（模組耗電約減半）','Driver 放在 VCSEL 旁、TIA 放在 PD 旁，用金線打線連到每個通道；完全組裝時才看得到金線','THine 64G 版量產、128G 2027 送樣；穩懋 AI 營收以光模組 Driver IC 為主'],links:['p_driver','thine','win']},
+ {pid:'sub',name:'光引擎基板（19×19mm）',order:2,d:['Broadcom 3.2T VCSEL NPO 引擎約 19×19mm、<4W、約 1 pJ/bit','正面：晶片黏著區、打線金手指、走線與被動元件；背面：LGA 金屬墊，壓在插座彈片上，不用焊接','對比：Ligent 量測 3.2T 矽光引擎 23W vs VCSEL 4.5W'],links:['p_npo','broadcom','ligent']},
+ {pid:'socket',name:'NPO 免焊插座（LGA）',order:1,d:['TE 等推出；Open CPX 以每通道 200G 為基礎、單插座最高 7.2T','示意約 780 根彈片；四角螺絲提供壓合力、兩支定位柱對準基板','可更換是 NPO 相對 CPO 的優點；CPO 斷線可能讓訓練退回存檔點'],links:['p_socket','te']},
+ {pid:'host',name:'主機板＋XPU／交換器（SerDes）',order:0,d:['NPO 放在主晶片旁 1.5–6.5 公分，電訊號衰減 2–7 dB（可插拔 8–16 dB）→ SerDes 直驅','同一顆 XPU 周圍放多個光引擎；這裡只拆開右側那一個，其他三個是組裝狀態','每顆 GPU 跨櫃需 9 個 3.2T 引擎（GPU 端＋交換器端）'],links:['p_serdes','p_dsp','nvidia']}
+];
+const G={host:buildHost()};
+modGroup.add(G.host);
+const stack=new THREE.Group(); stack.position.set(SITES[0][0],0,SITES[0][1]); modGroup.add(stack);
+G.socket=buildSocket(); G.sub=buildSubstrate(); G.ic=buildIC(); G.bonds=buildBonds();
+G.vcsel=buildArray('tx'); G.pd=buildArray('rx'); G.lens=buildLens(true); G.fiber=buildFiber(true); G.liquid=buildCold();
+['socket','sub','ic','bonds','vcsel','pd','lens','fiber','liquid'].forEach(k=>stack.add(G[k]));
+const PID_OF={host:'host',socket:'socket',sub:'sub',ic:'ic',bonds:'ic',vcsel:'vcsel',pd:'pd',lens:'lens',fiber:'fiber',liquid:'liquid'};
+const modParts=Object.keys(G).map(k=>{G[k].userData.pid=PID_OF[k]; return {pid:PID_OF[k],group:G[k]};});
+const STACK_LABELS=[];
+STACK_LABELS.push(label('NPO 免焊插座（LGA）','socket',-16,1,8,G.socket));
+STACK_LABELS.push(label('光引擎基板 19×19mm','sub',-16,.5,-8,G.sub));
+STACK_LABELS.push(label('Driver＋TIA（裸晶）','ic',-16,.2,8,G.ic));
+STACK_LABELS.push(label('VCSEL ×4（1×8）','vcsel',-14,.2,-9,G.vcsel));
+STACK_LABELS.push(label('PD ×4（1×8）','pd',-14,.2,9,G.pd));
+STACK_LABELS.push(label('透鏡陣列（45° 轉折）','lens',-16,1.2,-8,G.lens));
+const LBL_FIB=label('MT 插芯＋光纖＋MPO','fiber',14,6,-9,G.fiber); STACK_LABELS.push(LBL_FIB);
+const LBL_COLD=label('液冷冷板','liquid',-18,3,0,G.liquid); STACK_LABELS.push(LBL_COLD);
+
+const Y0={socket:0,sub:0.6,ic:SUB_TOP,bonds:SUB_TOP,vcsel:SUB_TOP,pd:SUB_TOP,lens:LENS_Y0,fiber:LENS_Y0,liquid:COLD_Y0};
+const ORD={socket:1,sub:2,ic:3,bonds:3,vcsel:4,pd:4,lens:5,fiber:6,liquid:7};
+function layoutModule(k){
+  const gap=11;
+  for(const key in Y0) G[key].position.y=Y0[key]+ORD[key]*gap*k;
+  G.fiber.position.x=k*5;
+  G.bonds.visible=k<0.1;
+  STACK_LABELS.forEach(lo=>{const show=k>0.3||lo===LBL_COLD||lo===LBL_FIB; lo.element.style.opacity=show?1:0; lo.element.style.pointerEvents=show?'auto':'none';});
+  const ly=G.lens.position.y;
+  txBeams.forEach(b=>{const L=Math.max(.01,ly+MIR_TX-(G.vcsel.position.y+.15)); b.scale.y=L; b.position.y=.15+L/2;});
+  rxBeams.forEach(b=>{const L=Math.max(.01,ly+MIR_RX-(G.pd.position.y+.15)); b.scale.y=L; b.position.y=.15+L/2;});
+  if(selBox){selBox.box.makeEmpty(); modParts.filter(p=>p.pid===selPid).forEach(p=>selBox.box.expandByObject(p.group));}
+}
+let selBox=null, selPid=null;
+function highlight(pid){
+  if(selBox){modGroup.remove(selBox); selBox.dispose?.(); selBox=null;}
+  selPid=pid; if(!pid) return;
+  const b=new THREE.Box3(); modParts.filter(p=>p.pid===pid).forEach(p=>b.expandByObject(p.group));
+  selBox=new THREE.Box3Helper(b,0x22d3ee); modGroup.add(selBox);
+}
+const explode=document.getElementById('explode');
+let kCur=explode.value/100, kTarget=kCur;
+explode.addEventListener('input',()=>{kTarget=explode.value/100;});
+document.getElementById('btnAsm').onclick=()=>{kTarget=0; explode.value=0;};
+document.getElementById('btnExp').onclick=()=>{kTarget=1; explode.value=100;};
+layoutModule(kCur);
+function animateModule(t){
+  if(Math.abs(kTarget-kCur)>1e-4){kCur+=(kTarget-kCur)*0.12; layoutModule(kCur);}
+  const p=.5+.5*Math.sin(t*5);
+  MAT.beamTX.opacity=.3+.4*p; MAT.beamRX.opacity=.3+.4*(1-p);
+  MAT.emitter.emissiveIntensity=.8+.9*p;
+}
+function showPart(pid){
+  const p=PARTS.find(x=>x.pid===pid);
+  highlight(pid);
+  panel.innerHTML=`
+   <button id="back">← 拆解說明</button>
+   <h1 style="margin-top:12px">${esc(p.name)}</h1>
+   <div class="sub">${chip('part')} 3.2T VCSEL NPO 光引擎零件</div>
+   <h2>說明</h2><ul>${p.d.map(x=>`<li>${fmtLine(x)}</li>`).join('')}</ul>
+   <h2>在供應鏈圖中查看</h2><ul class="rel">${p.links.map(id=>`<li><a data-id="${id}">${esc(byId[id].name)}${byId[id].code?' '+byId[id].code:''}</a> <span>${esc(LAYERS[byId[id].l].name)}</span></li>`).join('')}</ul>`;
+  panel.querySelector('#back').onclick=showModIntro;
+  panel.querySelectorAll('a[data-id]').forEach(a=>a.onclick=()=>select(a.dataset.id));
+}
+function showModIntro(){
+  highlight(null);
+  panel.innerHTML=`
+  <h1>NPO 光引擎拆解（3.2T VCSEL）</h1>
+  <div class="sub">以 Broadcom 3.2T VCSEL NPO 公開資料為範本的寫實示意；尺寸約略按比例，晶片、出光孔、金線等微小結構為了看得到略放大</div>
+  <p>NPO（近封裝光學）把光引擎放到主晶片旁邊，電訊號只走 1.5–6.5 公分，所以可以拿掉 DSP，只留 VCSEL、光偵測器、線性 driver 和 TIA。和可插拔模組比，多出插座、透鏡陣列；和 CPO 比，光引擎還能更換。</p>
+  <h2>光怎麼走</h2>
+  <ul>
+   <li><b style="color:#ff6b5f">發射</b>：Driver 推動 VCSEL → 光垂直往上 → 透鏡 45° 面轉成水平 → 進 MT 插芯上排光纖 → MPO 連接器出去</li>
+   <li><b style="color:#38bdf8">接收</b>：光纖下排回來的光 → 透鏡轉折往下 → PD 轉成電流 → TIA 放大 → 送回 XPU 的 SerDes</li>
+  </ul>
+  <h2>零件由下往上</h2>
+  <ul>${PARTS.slice().sort((a,b)=>a.order-b.order).map(p=>`<li><a data-p="${p.pid}" style="color:var(--text);border-bottom:1px dashed var(--muted);cursor:pointer">${esc(p.name)}</a></li>`).join('')}</ul>
+  <h2>零件增減（文章整理）</h2>
+  <ul>
+   <li><b>短期（100G NPO）</b>：增加 VCSEL、PD 陣列、插座、透鏡；減少 DSP</li>
+   <li><b>中期（200G）</b>：升級為主：200G 晶片、新規格光纖、溫控</li>
+   <li><b>長期（慢而寬）</b>：增加多芯光纖與二維陣列；升級封裝、測試、連接器；插座與 DSP 減少</li>
+  </ul>
+  <p class="sub">「組裝／展開」按鈕或滑桿控制拆解程度（完全組裝時才看得到金線）；點零件或標籤看它在供應鏈上的對應廠商；滾輪可以放大到出光孔。</p>`;
+  panel.querySelectorAll('a[data-p]').forEach(a=>a.onclick=()=>showPart(a.dataset.p));
+}
+
+/* ---------------- 視圖切換 ---------------- */
+let view='graph';
+const bG=document.getElementById('vGraph'), bM=document.getElementById('vModule');
+function setView(v){
+  view=v;
+  scene.environment = v==='module'? envTex : null;
+  scene.fog = v==='graph'? FOG : null;
+  dl.castShadow = v==='module';
+  graph.visible = v==='graph'; modGroup.visible = v==='module';
+  // CSS2D 標籤也要隨群組隱藏
+  // CSS2DRenderer 每幀依 object.visible 設定 display，所以要改 visible 而不是直接改樣式
+  graph.traverse(o=>{ if(o.isCSS2DObject) o.visible = v==='graph'; });
+  modGroup.traverse(o=>{ if(o.isCSS2DObject) o.visible = v==='module'; });
+  bG.classList.toggle('on',v==='graph'); bM.classList.toggle('on',v==='module');
+  document.getElementById('scenarioWrap').style.display = v==='graph'?'':'none';
+  document.getElementById('searchWrap').style.display = v==='graph'?'':'none';
+  document.getElementById('techWrap').style.display = v==='graph'?'':'none';
+  document.getElementById('explodeWrap').style.display = v==='module'?'flex':'none';
+  if(v==='graph'){ fitGraph(); applyStyle(); if(!curSel) (techMode?showTechIntro():showIntro()); }
+  else { camera.position.set(170,95,150); controls.target.set(62,24,0); showModIntro(); }
+}
+bG.onclick=()=>setView('graph'); bM.onclick=()=>setView('module');
+document.querySelectorAll('#scenarioWrap button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#scenarioWrap button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); curScn=b.dataset.s; curSel=null; applyStyle();
+  if(curScn==='all') showIntro();
+  else {
+    const list=N.filter(n=>n.t.includes(curScn));
+    panel.innerHTML=`<button id="back">← 回總覽</button><h1 style="margin-top:12px">情境：${esc(b.textContent)}</h1><p>${esc(SCN[curScn])}</p>${curScn==='sAAOI'?`<div class="vbox"><div class="vh">🔎 查證比對（2026-11-25）</div>${VER.aaoi.map(verItem).join('')}</div>`:''}
+    <h2>台股</h2><ul class="rel">${list.filter(n=>n.k==='tw').map(n=>`<li><a data-id="${n.id}">${esc(n.name)} ${n.code||''}</a> <span>${esc(n.f||'')}</span></li>`).join('')||'<li>—</li>'}</ul>
+    <h2>國際／中國廠</h2><ul class="rel">${list.filter(n=>n.k==='intl'||n.k==='cn').map(n=>`<li><a data-id="${n.id}">${esc(n.name)}</a></li>`).join('')||'<li>—</li>'}</ul>
+    <h2>相關零組件</h2><ul class="rel">${list.filter(n=>n.k==='part').map(n=>`<li><a data-id="${n.id}">${esc(n.name)}</a></li>`).join('')}</ul>`;
+    panel.querySelector('#back').onclick=()=>{document.querySelector('#scenarioWrap button[data-s="all"]').click();};
+    panel.querySelectorAll('a[data-id]').forEach(a=>a.onclick=()=>select(a.dataset.id));
+  }
+});
+
+/* ---------------- 圖例 ---------------- */
+document.getElementById('legend').innerHTML = '<details><summary style="cursor:pointer;color:var(--accent)">圖例</summary>' +
+  Object.values(KIND).map(k=>`<div><i style="background:var(${k.css})"></i>${k.n}</div>`).join('') +
+  '<div style="color:var(--muted)"><span style="color:#fbbf24">◆ 虛線膠囊</span>＝技術／零組件；實心卡片＝供應廠商</div><div style="color:var(--muted)"><span style="color:#fbbf24">━</span> 上游　<span style="color:#22d3ee">━</span> 下游　淡色＝第二層</div><div style="color:var(--muted)"><span style="color:#b08a3a">━</span> 技術之間　<span style="color:#c084fc">━</span> 技術演進／替代</div><div style="color:var(--muted)">實線＝確認　虛線＝推論／開發中</div></details>';
+
+document.getElementById('techBtn').onclick=()=>{
+  techMode=!techMode; document.getElementById('techBtn').classList.toggle('on',techMode);
+  curSel=null; hoverId=null; applyStyle(); techMode?showTechIntro():showIntro();
+};
+/* ---------------- 搜尋 ---------------- */
+const sIn=document.getElementById('search');
+document.getElementById('nodeList').innerHTML=N.map(n=>`<option value="${esc(shortName(n))}${n.code?' '+esc(n.code):''}">`).join('');
+function doSearch(){
+  const q=sIn.value.trim().toLowerCase(); if(!q) return;
+  const hit=N.find(n=>(shortName(n)+(n.code?' '+n.code:'')).toLowerCase()===q) || N.find(n=>(n.name+' '+(n.code||'')).toLowerCase().includes(q));
+  if(hit){ select(hit.id); sIn.blur(); }
+}
+sIn.addEventListener('change',doSearch);
+sIn.addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+
+/* ---------------- 啟動 ---------------- */
+resize(); setView('graph'); applyStyle();
+// 網址參數：#module 開拆解視圖；#s=sAAOI 開情境；#n=win 選節點
+const hs=location.hash.slice(1);
+if(hs.startsWith('module')){ setView('module'); if(hs==='module0'){ kTarget=kCur=0; explode.value=0; layoutModule(0); camera.position.set(80,26,26); controls.target.set(55,3,0);} }
+else if(hs.startsWith('s=')){ const b=document.querySelector(`#scenarioWrap button[data-s="${hs.slice(2)}"]`); if(b) b.click(); }
+else if(hs.startsWith('n=') && byId[hs.slice(2)]) select(hs.slice(2));
+else if(hs==='tech') document.getElementById('techBtn').click();
+else if(hs.startsWith('tn=') && byId[hs.slice(3)]){ document.getElementById('techBtn').click(); select(hs.slice(3)); }
+let lastPPU=0;
+function updatePPU(){
+  const d=camera.position.distanceTo(controls.target);
+  const ppu=stage.clientHeight/(2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+  if(Math.abs(ppu-lastPPU)/ppu>0.004){ lastPPU=ppu; labelRenderer.domElement.style.setProperty('--ppu',ppu.toFixed(3)); }
+}
+renderer.setAnimationLoop((ms)=>{
+  controls.update();
+  if(view==='graph') updatePPU();
+  if(view==='module') animateModule(ms/1000);
+  renderer.render(scene,camera); labelRenderer.render(scene,camera);
+});
+</script>
+</body>
+</html>

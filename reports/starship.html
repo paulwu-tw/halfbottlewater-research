@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星艦與衛星供應鏈</title>
+<style>
+  :root{
+    --bg:#05070c; --panel:#121826; --panel2:#182033; --text:#e6ebf5; --muted:#93a0b8; --line:#26314a; --accent:#22d3ee;
+    --tA:#34d399; --tB:#60a5fa; --tC:#fbbf24; --tD:#94a3b8; --self:#c4b5fd; --none:#64748b;
+    --pw:494px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0}
+  #stage{position:absolute;inset:0 var(--pw) 0 0}
+  #topbar{position:absolute;left:12px;top:12px;right:calc(var(--pw) + 12px);display:flex;flex-wrap:wrap;gap:8px;z-index:5;pointer-events:none}
+  #topbar>*{pointer-events:auto}
+  .group{background:rgba(18,24,38,.92);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .group .lbl{font-size:12px;color:var(--muted);padding:0 4px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+  button:hover{border-color:var(--accent)}
+  button.on{background:var(--accent);color:#04121a;border-color:var(--accent);font-weight:600}
+  #explodeWrap{display:none}
+  #panel{position:absolute;right:0;top:0;bottom:0;width:var(--pw);background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 40px;z-index:6}
+  #panel button{font-size:18px;padding:6px 12px}
+  #pgrip{position:absolute;top:0;bottom:0;right:calc(var(--pw) - 4px);width:8px;cursor:col-resize;z-index:7;background:transparent;transition:background .15s}
+  #pgrip:hover,body.dragging #pgrip{background:rgba(34,211,238,.45)}
+  body.dragging{cursor:col-resize;user-select:none}
+  #panel h1{font-size:27px;margin:0 0 4px}
+  #panel h2{font-size:22px;margin:18px 0 6px;color:var(--accent)}
+  #panel .sub{color:var(--muted);font-size:17px;margin-bottom:10px;line-height:1.5}
+  #panel ul{margin:6px 0;padding-left:20px}
+  #panel li{margin:5px 0;font-size:19.5px;line-height:1.55}
+  #panel p{font-size:19.5px;line-height:1.6;margin:6px 0}
+  #panel a{color:var(--accent)}
+  .warn{color:#fcd34d}
+  .tag{display:inline-block;font-size:15.5px;font-weight:700;border:1px solid;border-radius:999px;padding:0 8px;margin-right:5px;vertical-align:2px;white-space:nowrap}
+  .spec{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline;font-size:18.5px;line-height:1.5;margin:6px 0}
+  .spec .k{color:var(--muted);white-space:nowrap}
+  .spec>span{min-width:0;overflow-wrap:anywhere}
+  ul.use{padding-left:18px;margin:4px 0 6px}ul.use li{margin:3px 0;line-height:1.55}
+  .box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .box.make{border-color:rgba(196,181,253,.45)}
+  .box.opin{border-color:rgba(244,114,182,.45);background:rgba(244,114,182,.05)}
+  .co{display:block;padding:8px 10px;border:1px solid var(--line);border-left:5px solid var(--k);border-radius:8px;margin:7px 0;cursor:pointer;background:#141b2b}
+  .co:hover{border-color:var(--accent);border-left-color:var(--k)}
+  .co .nm{font-size:19.5px;font-weight:700}
+  .co .cd{color:var(--muted);font-size:16px;margin-left:6px}
+  .co .rl{font-size:17.5px;color:#cbd5e1;line-height:1.5;margin-top:2px}
+  .src{font-size:16.5px;line-height:1.7}
+  .src a{margin-right:10px}
+  .crumb{font-size:16px;color:var(--muted);margin-bottom:6px}
+  .crumb a{cursor:pointer}
+  table.t{border-collapse:collapse;width:100%;font-size:17px;margin:6px 0}
+  table.t td,table.t th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top;line-height:1.45}
+  table.t th{color:var(--muted);font-weight:600}
+  #legend{position:absolute;left:12px;bottom:12px;z-index:5;background:rgba(18,24,38,.92);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.8;max-width:330px}
+  #legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  #hint{position:absolute;right:calc(var(--pw) + 12px);bottom:12px;z-index:5;font-size:12px;color:var(--muted);background:rgba(18,24,38,.85);padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+  .pin{display:flex;align-items:center;gap:6px;cursor:pointer;pointer-events:auto;user-select:none;transform:translateY(-50%)}
+  .pin .dot{width:22px;height:22px;border-radius:50%;background:rgba(5,7,12,.85);border:2px solid var(--k,#22d3ee);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+  .pin .tx{font-size:12.5px;background:rgba(5,7,12,.82);border:1px solid rgba(255,255,255,.14);padding:2px 8px;border-radius:6px;white-space:nowrap;color:#eef2f8}
+  .pin:hover .dot,.pin.sel .dot{background:var(--k,#22d3ee);color:#04121a}
+  .pin:hover .tx,.pin.sel .tx{border-color:var(--accent)}
+  .pin.dim{opacity:.25}
+  .pin.left{flex-direction:row-reverse}
+  #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;z-index:4;pointer-events:none}
+  @media (max-width:820px){
+    #stage{inset:0 0 45vh 0}
+    #panel{top:auto;height:45vh;width:100%;border-left:none;border-top:1px solid var(--line)}
+    #topbar{right:12px}
+    #hint,#pgrip{display:none}
+    #legend{bottom:calc(45vh + 12px)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="loading">載入 3D 模型中…</div></div>
+  <div id="topbar">
+    <div class="group" id="viewBtns">
+      <span class="lbl">拆解層級</span>
+      <button data-v="stack">① 火箭全貌</button>
+      <button data-v="sep">② 級間分離</button>
+      <button data-v="bay">③ 酬載艙</button>
+      <button data-v="starlink">④ Starlink V3</button>
+      <button data-v="starmind">⑤ Starmind AI1</button>
+      <button data-v="ground">⑥ 地面終端</button>
+    </div>
+    <div class="group">
+      <button id="btnIndex">供應鏈總表</button>
+      <button id="btnOthers">其他業者（分餅）</button>
+    </div>
+    <div class="group" id="explodeWrap">
+      <span class="lbl">拆解程度</span>
+      <button id="btnAsm">組裝</button><input id="explode" type="range" min="0" max="100" value="80"><button id="btnExp">展開</button>
+    </div>
+  </div>
+  <div id="legend"></div>
+  <div id="hint">點編號或零件看細節・拖曳旋轉・滾輪縮放・右鍵平移</div>
+  <div id="panel"></div>
+  <div id="pgrip" title="拖曳調整寬度（雙擊還原）"></div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =====================================================================
+   資料（查證日 2026-11-26～11-30；來源見各項。數字不確定一律標 ⚠️／查無）
+   ===================================================================== */
+const VERDATE='2026-12-02';
+// 等級：A 合約／已上太空，B 公司自己宣布的計畫，C 有 Starlink 供貨被推論可延伸，D 只是媒體題材
+const TIER={A:{c:'var(--tA)',n:'A 已確認'},B:{c:'var(--tB)',n:'B 計畫／二手'},C:{c:'var(--tC)',n:'C Starlink 延伸'},D:{c:'var(--tD)',n:'D 題材'},S:{c:'var(--self)',n:'SpaceX 自製'},X:{c:'var(--none)',n:'查無連結'}};
+const SV={ok:['證實','var(--tA)'],part:['部分證實','var(--tC)'],old:['⚠️ 數字過時','var(--tC)'],two:['⚠️ 二手','var(--tC)'],tgt:['目標／計畫','#c084fc'],no:['查無','var(--tD)'],op:['作者意見','#f472b6'],inf:['我的推論','#f472b6']};
+const S={
+  teslaR:{n:'Teslarati 2026-10-26（Raptor）',u:'https://www.teslarati.com/spacex-raising-raptor-sea-level-thrust-engine-mass-steady/'},
+  benz:{n:'Benzinga 2024-08（Raptor 性能卡）',u:'https://www.benzinga.com/news/24/08/40158736/spacex-ceo-elon-musk-showcases-starships-new-raptor-engine-with-more-thrust-and-less-mass-getting-cl'},
+  teslaV3:{n:'Teslarati 2026-05-13（V3 升級清單）',u:'https://www.teslarati.com/spacex-unveils-sweeping-starship-v3-upgrades-ahead-may-19-launch/'},
+  spaceV3:{n:'Space.com 2026-05-14（V3 差異）',u:'https://www.space.com/space-exploration/launches-spacecraft/the-worlds-biggest-rocket-how-spacexs-new-starship-v3-differs-from-its-predecessors'},
+  satnews:{n:'SatNews 2026-05-14（V3 首飛）',u:'https://satnews.com/2026/05/14/spacex-debuts-starship-v3-redefining-heavy-lift-launch-capability/'},
+  v4:{n:'TeslaNorth 2026-11-15（Musk：V4）',u:'https://teslanorth.com/2026/11/15/starship-v4-70-metres-nine-engines/'},
+  bgr:{n:'BGR（V1 vs V2）',u:'https://bgr.com/2041300/spacex-starship-v2-vs-v1-difference-explained'},
+  tps:{n:'Payload（熱盾 Crunch Wrap）',u:'https://payloadspace.com/?p=19150'},
+  lr:{n:'Light Reading（V3 Starlink 每次 60 顆；搜尋摘要，未讀原文）',u:'https://www.lightreading.com/satellite/starship-completes-first-test-flight-with-starlink-v3-satellites'},
+  insight:{n:'insightlab.tw Threads（Starship V1→V4）',u:'https://www.threads.com/@insightlab.tw/post/DgQJgEBj3Ge'},
+  fcc:{n:'CNBC 2026-11-25（FCC 核准）',u:'https://www.cnbc.com/2026/11/25/spacex-fcc-satellite-approval.html'},
+  gw:{n:'GeekWire（FCC 條件）',u:'https://www.geekwire.com/2026/fcc-clears-spacex-million-satellites-starmind-data-center/'},
+  wikiSH:{n:'Wikipedia：Super Heavy（引 NSF；尺寸、引擎排列）',u:'https://en.wikipedia.org/wiki/SpaceX_Super_Heavy'},
+  wikiSS:{n:'Wikipedia：Starship（全疊、熱盾、襟翼）',u:'https://en.wikipedia.org/wiki/SpaceX_Starship'},
+  ghdim:{n:'社群照片量測（GitHub spacecraft-models／starship dimensions.md，非官方 ⚠️）',u:'https://github.com/search?q=starship+dimensions.md&type=code'},
+  tOracle:{n:'TeslaOracle 2026-09-30（V3 約 2 噸、收納 7 × 3.5 m、Flight 14 放 26 顆）',u:'https://www.teslaoracle.com/2026/09/30/spacex-deployed-26-terabits-per-second-of-starlink-v3-bandwidth-in-a-single-starship-launch-flight-14/'},
+  grok:{n:'Grokipedia：Starlink V3（6 具雷射、氬霍爾；單一二手 ⚠️）',u:'https://grokipedia.com/page/Starlink_V3_satellites'},
+  wikiSM:{n:'Wikipedia：Starmind（75 × 30 m、175／250 kW、160 ㎡ 散熱）',u:'https://en.wikipedia.org/wiki/Starmind_(satellite)'},
+  nbfRad:{n:'NextBigFuture 2026-09-20（刀鋒式散熱板在兩翼之間）',u:'https://www.nextbigfuture.com/2026/09/spacex-starmind-ai-in-space-radiator.html'},
+  nbfMass:{n:'NextBigFuture 2026-11（質量、太陽能面積推算 ⚠️）',u:'https://www.nextbigfuture.com/2026/11/where-jpls-turyshev-gets-orbital-ai-data-center-mass-and-costs-wrong.html'},
+  reg:{n:'The Register 2026-08-25（Vera Rubin NVL72 上太空）',u:'https://www.theregister.com/off-prem/2026/08/25/spacex-claims-it-will-put-a-vera-rubin-nvl72-rack-scale-system-into-orbit-next-year/5292067'},
+  slSpec:{n:'Starlink 官方規格表（Standard）',u:'https://www.starlink.com/public-files/specification_sheet_standard.pdf'},
+  ai1:{n:'Notebookcheck（AI1 規格）',u:'https://www.notebookcheck.net/SpaceX-details-AI1-satellite-specs-and-cooling-for-Starmind-data-center-in-space.1340218.0.html'},
+  nvpr:{n:'NVIDIA 新聞稿',u:'https://nvidianews.nvidia.com/news/spacexai-adopts-nvidia-vera-cpu-to-accelerate-agentic-ai-at-massive-scale'},
+  sing:{n:'pv magazine 2026-11-12（Singulus）',u:'https://pv-magazine-usa.com/2026/11/12/singulus-signs-spacex-deal-for-heterojunction-solar-cell-line/'},
+  terafab:{n:'DCD（Terafab）',u:'https://datacenterdynamics.com/en/news/elon-musk-announces-terafab-20bn-factory-will-make-chips-for-spacex-orbital-data-centers-and-tesla-vehicles'},
+  reuters:{n:'數位時代（路透點名台廠）',u:'https://www.bnext.com.tw/article/91220/spacex-taiwan-leo-satellite-supply-chain'},
+  tt2024:{n:'Taipei Times 2024-11（路透：SpaceX 台灣供應商）',u:'https://www.taipeitimes.com/News/biz/archives/2024/11/06/2003826435'},
+  udn1126:{n:'經濟日報 11/26 漲停',u:'https://udn.com/news/story/7251/9902955'},
+  udnSda:{n:'經濟日報（昇達科未證實 Starmind）',u:'https://money.udn.com/money/story/5612/9902830'},
+  udnSda2:{n:'經濟日報 2026-06（昇達科 OISL）',u:'https://udn.com/news/story/7240/9556558'},
+  udnWt:{n:'經濟日報 2026-03（華通衛星營收預估）',u:'https://udn.com/news/story/7240/9363103'},
+  peo:{n:'Peoplenews（TrendForce 轉述）',u:'https://www.peoplenews.tw/?p=36757'},
+  aavid:{n:'經濟日報（奇鋐法說）',u:'https://udn.com/news/story/7240/9455607'},
+  dgAavid:{n:'DIGITIMES（奇鋐太空散熱）',u:'https://www.digitimes.com.tw/tech/dt/n/shwnws.asp?id=0000752866_1ED7NZAM7FBKCP5ANHL0G'},
+  win:{n:'StockFeel（穩懋法說）',u:'https://www.stockfeel.com.tw/%E7%A9%A9%E6%87%8B-2026-q1-%E6%B3%95%E8%AA%AA%E6%9C%83-%E9%87%8D%E9%BB%9E%E6%95%B4%E7%90%86/'},
+  wtCnyes:{n:'鉅亨 2026-11-26（萬泰科法說）',u:'https://news.cnyes.com/news/id/6673125'},
+  wtLtn:{n:'自由財經 2026-11-27（萬泰科）',u:'https://ec.ltn.com.tw/article/breakingnews/5655109'},
+  wtDj:{n:'MoneyDJ 2026-11-27（萬泰科）',u:'https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=b727dbe3-c4b8-4038-b76e-51bad9c2735c'},
+  kt1:{n:'經濟日報 2026-10-28（昆桐業務）',u:'https://money.udn.com/money/story/5612/9842284'},
+  kt2:{n:'經濟日報 2026-10-29（昆桐登錄興櫃）',u:'https://udn.com/news/story/7252/9844098'},
+  kt3:{n:'中央社 2026-10-29（昆桐擴產）',u:'https://www.cna.com.tw/news/afe/202610290108.aspx'},
+  kt4:{n:'10 月營收公告',u:'https://tw.stock.yahoo.com/news/%E5%85%AC%E5%91%8A-%E6%98%86%E6%A1%90-2026%E5%B9%B410%E6%9C%88%E5%90%88%E4%BD%B5%E7%87%9F%E6%94%B61-4%E5%84%84%E5%85%83-%E5%B9%B4%E5%A2%9E-040207959.html'},
+};
+
+/* ---------- 公司 ---------- */
+// m 市場；t 太空資料中心（Starmind）等級；sl Starlink 通訊衛星的證據；trk 哪一軌
+const CO={
+  spacex:{n:'SpaceX',c:'SPCX',m:'美股',t:'S',trk:'Starmind 本身',r:'火箭、Raptor、熱盾、航電、衛星本體、雷射鏈路、太陽能電池都自製。',ev:['FCC 2026-11-25 有條件核准 Starmind：最多 100 萬顆，2033/11 前第一顆上線。','S-1 自承：GPU 逐筆下單、無長期合約；太空資料中心「可能無法實現商業可行性」。'],s:['fcc','gw']},
+  nvda:{n:'NVIDIA',c:'NVDA',m:'美股',t:'A',trk:'Starmind 本身',r:'AI1 的運算：Rubin GPU＋Vera CPU。Musk：「We\'re exclusive to Nvidia」。',ev:['Starcloud-1（2025-11 上軌）帶 H100，也是 NVIDIA。','這是 Starmind 少數「確定拿到錢」的外部供應商。'],s:['ai1','nvpr']},
+  singulus:{n:'Singulus',c:'SNG（德）',m:'歐股',t:'A',trk:'Starmind 本身',r:'HJT 太陽能電池整條產線設備。SpaceX 買設備自己做電池。',ev:['2026-11-10 公告：首條線逾 6,000 萬歐元，2027H1 交貨。','Musk 稱訂了 100GW ⚠️（只有口頭說法）；2026/3 起 SpaceX 已注資結盟。'],s:['sing']},
+  tsmc:{n:'台積電',c:'2330',m:'台股',t:'B',trk:'Starmind 本身',r:'間接：Rubin 由台積電生產。',ev:['TrendForce 稱小量生產 AI 太空運算晶片 ⚠️（二手、無官方說法）。','我的推論：受惠方向對，但量相對地面 AI 很小。'],s:['peo']},
+  intc:{n:'Intel',c:'INTC',m:'美股',t:'B',trk:'Starmind 本身',r:'Terafab（Tesla／SpaceX／xAI 自建晶圓廠）代工夥伴，規劃抗輻射晶片線，首批目標 2027 年底。',ev:['⚠️ 和 Starmind 的連結是推論；S-1 說 Intel 沒有履約義務 → B／D 之間。'],s:['terafab']},
+  sda:{n:'昇達科',c:'3491',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'路透點名供貨',r:'波導、濾波器、OMT 等高頻被動元件（Ka/Ku/E-band）；雷射星間鏈路組件已量產。',ev:['上半年低軌占營收 77%（理財周刊，各來源 50%–77% 不一 ⚠️）；客戶含 Amazon、AST。','11/26 漲停：經濟日報明寫「盛傳切入 Starmind，公司尚未證實取得訂單」。','媒體稱「星艦供應鏈」指的是星艦載 V3 衛星帶動的需求，不是火箭本體。'],s:['reuters','udnSda','udnSda2']},
+  lide:{n:'萊德光電-KY',c:'7717',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'媒體報導',r:'雷射終端元件：每顆衛星 3–4 套終端，萊德有 6–7 個產品出貨。',ev:['低軌占比可達 6 成（媒體）。'],s:['udnSda2']},
+  win:{n:'穩懋',c:'3105',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'法說提及衛星',r:'GaAs／GaN 射頻（PA、LNA）。',ev:['法說：衛星今年占營收不到一成、明年可望雙位數。','瑞銀估每顆 V3 約 3.3 萬個 PA／LNA ⚠️（外資估計）。'],s:['win']},
+  wt:{n:'華通',c:'2313',m:'台股',t:'B',trk:'Starlink 通訊衛星',sl:'媒體：衛星板主要供應商',r:'衛星用 PCB／HDI；也被報導供應地面端 PCB。',ev:['媒體稱與 SpaceX 合作超過十年；2025 衛星板營收逾 151 億元 ⚠️（單一來源）。','投顧估 2026 衛星營收 198 億元、占 22% ⚠️（法人估計）。','TrendForce 稱開發 AI 運算衛星專用高頻 HDI ⚠️（二手），未連到 Starmind → 和 vault 一致列 B（二手）／C。'],s:['udnWt','peo','reuters']},
+  jp:{n:'敬鵬',c:'2355',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'路透點名',r:'衛星 PCB。',ev:['媒體說法矛盾（供應中 vs 爭取認證）→ 偏弱。'],s:['reuters','tt2024']},
+  yh:{n:'燿華',c:'2367',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'DIGITIMES',r:'衛星 PCB。',ev:['DIGITIMES：主要供應商之一，泰國廠進度落後。'],s:[]},
+  emc:{n:'台光電',c:'2383',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'媒體',r:'高頻 CCL 板材。',ev:['媒體稱 Starlink 衛星與地面站主要板材供應商；法說查無。'],s:['udn1126']},
+  tuc:{n:'台燿',c:'6274',m:'台股',t:'C',trk:'Starlink 地面端',sl:'題材',r:'高頻板材（地面站）。',ev:['只有地面站供應鏈的說法，偏弱。'],s:[]},
+  tongxin:{n:'統新',c:'6426',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'有出貨、客戶未證實',r:'濾光片、衛星雷射鏈路元件。',ev:['「打進 SpaceX」未證實 → 偏弱。'],s:[]},
+  ruixin:{n:'睿信',c:'7893（興櫃）',m:'台股',t:'C',trk:'Starlink 通訊衛星',sl:'財報狗',r:'雷射通訊模組線束。',ev:['單一來源，偏弱。'],s:[]},
+  zhaohe:{n:'兆赫',c:'2485',m:'台股',t:'C',trk:'Starlink',sl:'單一來源',r:'財報狗稱打入 SpaceX 供應鏈（品項不明）。',ev:['單一來源，偏弱。'],s:[]},
+  shenmao:{n:'昇貿',c:'3305',m:'台股',t:'C',trk:'Starlink',sl:'理財周刊',r:'焊材：供應 SpaceX 相關 PCB 零組件。',ev:['單一來源，偏弱。'],s:[]},
+  kt:{n:'昆桐',c:'7965（興櫃）',m:'台股',t:'C',trk:'Starlink 通訊衛星（推論）',sl:'公司自述、客戶未具名',r:'衛星本體精密金屬件：機構、通訊酬載、電力、推進姿控、熱控相關零組件。',ev:['低軌衛星占營收 67%；自稱「國際低軌衛星領導廠商」的最大供應商，SpaceX 未被點名。','⚠️ 2026 成長停滯：前 10 月營收 +3.5%、10 月年減 7.7%（公司稱客戶世代交替）。','11/27 收 843 元，約 50 倍本益比；興櫃流動性低。'],s:['kt1','kt2','kt3','kt4']},
+  wtk:{n:'萬泰科',c:'6190',m:'台股',t:'B',trk:'地面端＋衛星本體',sl:'地面電源線逾八成',r:'地面設備電源線（泰國廠直供）、網路線；衛星本體低壓電子線 2027Q1 首批交貨。',ev:['SpaceX 地面設備電源線比重逾八成；網路線約三成，網路線仍是二階。','衛星本體線客戶寫「美系衛星通訊業者」，未點名。','太空 AI 資料中心用線（輕量化高速線、電源線）只是規劃，沒有客戶與時程。'],s:['wtCnyes','wtLtn','wtDj']},
+  aavid:{n:'奇鋐',c:'3017',m:'台股',t:'B',trk:'太空散熱（客戶未具名）',r:'太空散熱：熱輻射板、低溫熱管。',ev:['2026/4/21 法說：和美、歐客戶開發；量產需 2–3 年；全球年需求可能不到 1,000 套。'],s:['aavid','dgAavid']},
+  phison:{n:'群聯',c:'8299',m:'台股',t:'B',trk:'其他業者（Axiom）',r:'超過 1PB 的 Pascari SSD 給 Axiom 太空站運算節點（2027）。',ev:['屬於「服務 SpaceX 以外業者」這一軌。'],s:[]},
+  wnc:{n:'啟碁',c:'6285',m:'台股',t:'C',trk:'Starlink 地面端',sl:'路透點名',r:'Starlink 用戶端路由器、網通設備（越南廠）。',ev:['美系外資估 2026 衛星營收占比 24%、2027 年 28% ⚠️（外資估計）。'],s:['reuters']},
+  avc:{n:'雙鴻',c:'3324',m:'台股',t:'D',trk:'題材',r:'散熱。',ev:['查無法說談太空；媒體因 AI1 需液冷列為受惠股。'],s:[]},
+  jentech:{n:'健策',c:'3653',m:'台股',t:'D',trk:'題材',r:'均熱片。',ev:['只是太空散熱題材（3/17 漲停）。'],s:[]},
+  fsd:{n:'富世達',c:'6805',m:'台股',t:'D',trk:'題材',r:'液冷快接頭。',ev:['2026-11-27 週檢視新增：廣發點名，屬傳聞（二手）。'],s:[]},
+  delta:{n:'台達電',c:'2308',m:'台股',t:'D',trk:'題材',r:'直流供電。',ev:['工商時報記者分析「受關注」，無客戶。'],s:[]},
+  kingyoup:{n:'同欣電',c:'6271',m:'台股',t:'D',trk:'題材',r:'RF 模組、陶瓷基板。',ev:['法說稱低軌是主要應用但客戶轉換中，未指名 SpaceX。'],s:[]},
+  ujs:{n:'元晶',c:'6443',m:'台股',t:'D',trk:'題材',r:'鈣鈦礦太陽能。',ev:['財報狗稱與 SpaceX 合作（單一來源）；經濟日報稱自行開發。SpaceX 太陽能電池用 Singulus 設備自產。'],s:[]},
+  mtk:{n:'聯發科',c:'2454',m:'台股',t:'D',trk:'手機直連衛星',r:'和 Starlink Mobile 展示手機直連（2026/3）。',ev:['與資料中心、火箭都無關。'],s:[]},
+  eson:{n:'乙盛-KY',c:'5243',m:'台股',t:'D',trk:'題材',r:'精密機構件，與美系集團合作。',ev:['2026-11-27 週檢視新增：Yahoo 股市題材文，和太空資料中心的關聯不明。'],s:[]},
+  shieh:{n:'協易機',c:'4533',m:'台股',t:'D',trk:'題材',r:'沖壓設備。',ev:['2026-11-27 週檢視新增：同篇題材文點名，關聯不明。'],s:[]},
+  cy:{n:'中釉',c:'1809',m:'台股',t:'X',trk:'題材',r:'特殊陶瓷隔熱材。',ev:['理財周刊提到衛星應用，但沒有任何和 SpaceX／星艦熱盾的連結。'],s:[]},
+  atipcc:{n:'ATI、PCC',c:'美國',m:'美股',t:'X',trk:'火箭材料',r:'高溫合金、鈦、精密鑄件。',ev:['⚠️ 只見於查證代理轉述的報導，原文未讀；屬 Falcon／星艦引擎材料的說法。'],s:[]},
+  googl:{n:'Alphabet（Suncatcher）',c:'GOOGL',m:'美股',t:'A',trk:'其他業者',r:'TPU 上太空。',ev:['2026-10-01 送 4 顆 Trillium TPU 上軌；2027 初兩顆原型星；營運星最早 2029 搭 New Glenn。'],s:[]},
+  pl:{n:'Planet Labs',c:'PL',m:'美股',t:'A',trk:'其他業者',r:'替 Google 造並營運原型星。',ev:['2025-11-04 官方宣布，未揭露金額（研究性質）。'],s:[]},
+  mchp:{n:'Microchip',c:'MCHP',m:'美股',t:'B',trk:'其他業者（Axiom）',r:'處理器用在 Axiom 太空站運算節點（2027）。',ev:[],s:[]},
+  rklb:{n:'Rocket Lab',c:'RKLB',m:'美股',t:'B',trk:'其他業者／發射缺口',r:'「給太空資料中心用」的太陽能板（無具名客戶）；發射服務。',ev:['小型太空股拿不到 Starmind 本身的訂單；題材來自服務其他業者與發射缺口。'],s:[]},
+  rdw:{n:'Redwire',c:'RDW',m:'美股',t:'B',trk:'其他業者',r:'與 Sophia Space 簽 MOU（不具約束力、無金額）。',ev:[],s:[]},
+  fly:{n:'Firefly',c:'FLY',m:'美股',t:'B',trk:'其他業者／發射缺口',r:'登月載具替 Starcloud 載運（不早於 2028）。',ev:[],s:[]},
+  sidu:{n:'Sidus Space',c:'SIDU',m:'美股',t:'B',trk:'其他業者',r:'替 Lonestar 代工太空儲存載荷。',ev:[],s:[]},
+};
+
+/* ---------- 零件 ---------- */
+// sp: [項目, 內容, 狀態]；sup: [公司id, 角色]；mk: 誰做
+const P={
+  /* —— 火箭 —— */
+  stack:{v:'stack',n:'Starship V3 全疊',mk:'S',d:'Super Heavy 助推器＋Starship 上級，兩級都可回收。目前飛的是 V3（2026-05 首飛）。',
+    sp:[['全疊高度','124.4 m（V2 123.1 m）','ok'],['直徑','9 m','ok'],['助推器／上級','72.3 m／約 52.1 m（上級為相減推算）','two'],['模型零件位置','社群照片量測，誤差約 ±0.5–1 m；發射架高度、塔距查無（示意）','two'],['兩級引擎','都用 Raptor 3','ok'],['V4（下一代）','上級約 70 m、推進劑多 60% 以上、上級 9 具、全疊 42 具；2027 飛','tgt']],
+    make:'整支火箭的設計、製造、測試都在 SpaceX 內部（德州 Starbase、佛州）。',s:['spaceV3','satnews','wikiSS','wikiSH','ghdim','v4']},
+  hull:{v:'stack',n:'不鏽鋼箭體',mk:'S',d:'選不鏽鋼就是為了降低材料成本與製造難度。火箭變大＝鋼材、焊道、環段量增加，但單價不一定提高。',
+    sp:[['上級高度','V1 50.3 m → V2 52.1 m','ok'],['V3 上級','約 52 m','two'],['V4 上級','約 70 m（長 40%）','tgt']],
+    make:'Starbase 自己捲、自己焊（insightlab 說法；無反證也無獨立證實）。外部供應商：查無。',
+    op:'作者認為箭體是「量增」不是「價增」；值得研究的是內部低溫管路、真空隔熱、流體管理、尾段佈線（皆為作者意見，無供應商證據）。',s:['bgr','insight']},
+  booster:{v:'stack',n:'Super Heavy 助推器',mk:'S',d:'第一級，33 具 Raptor 3，返回發射塔由機械臂（筷子）接住。',
+    sp:[['長度','72.3 m（本體 68.3＋熱分離環 4）','two'],['引擎','33 具 Raptor 3','ok'],['加注快拆','由 1 個改為 2 套獨立系統（LOX、甲烷）','ok'],['快拆位置、LOX／甲烷分界高度','查無','no']],
+    make:'SpaceX 自製。',s:['satnews','teslaV3','wikiSH','ghdim']},
+  gridfin:{v:'stack',n:'柵格翼',mk:'S',d:'助推器頂部的格子狀翼，返航時控制姿態，也是筷子接住時的掛點。',
+    sp:[['數量','V3 由 4 片改 3 片','ok'],['面積','每片大約 50%，位置下移以減少熱分離時的熱曝','ok'],['位置','下移並移入甲烷槽段；間隔 90°／90°／180°','two'],['尺寸','每片伸出約 4.2 × 寬 3.2 × 厚 0.5 m，高度約 64.6–66.1 m','two']],
+    make:'SpaceX 自製。',op:'作者認為代表精密加工、結構強度、致動器可靠性要求提高（意見）。',s:['teslaV3','spaceV3','ghdim']},
+  hotstage:{v:'stack',n:'熱分離環',mk:'S',d:'上級在助推器還沒熄火前就點火分離，排氣從這圈通風口排出。',
+    sp:[['V3 變化','改為整合在助推器上、不再拋棄（V2 是一次性 interstage）；前穹頂外露、加鋼層保護','ok'],['高度','約 4 m（68.3–72.3 m）','two'],['通風口樣式','查無（模型示意）','no']],
+    make:'SpaceX 自製。',s:['spaceV3','satnews','ghdim']},
+  ship:{v:'stack',n:'Starship 上級',mk:'S',d:'第二級，也是酬載艙。返回時用腹部熱盾和四片襟翼「腹部朝下」減速，最後翻正降落。',
+    sp:[['長度','約 52.1 m＝筒身 38.4（21 環 × 1.83 m）＋鼻錐約 13.7','two'],['引擎','6 具 Raptor 3','ok'],['V4','9 具（多 3 具真空型）','tgt'],['推進劑','V2 比 V1 +25%：查無；V3 約 1,600 噸：只見二手轉述','no']],
+    make:'SpaceX 自製。',s:['spaceV3','v4','ghdim']},
+  tps:{v:'stack',n:'熱盾（六角形陶瓷瓦）',mk:'S',d:'覆蓋上級迎風面（畫面中黑色那半邊），再入大氣層時承受高溫。',
+    sp:[['瓦片數量','常見「約 1.8 萬片」是 2019–20 舊說法，近年報導 1 萬～2.5 萬不一','old'],['Crunch Wrap 縫隙密封氈','Flight 10（2025-08）起測試、Flight 11 全面使用','ok'],['瓦下燒蝕備援層','Musk 2024 年說過','ok'],['覆蓋範圍','筒身迎風面約 ±105°、鼻錐約 ±128°','two'],['單片瓦尺寸','查無可靠來源','no'],['陶瓷纖維隔熱層、受力感測瓦','查無來源','no'],['產能','佛州 Cocoa Beach「Bakery」自產；約 1,000 片／天','two']],
+    make:'熱盾瓦自己設計、自己生產。外部材料供應商：查無。',
+    op:'作者認為重複使用後熱盾維修更換會形成持續需求。但瓦片 SpaceX 自製，對外部廠商的意義只剩原料，而原料供應商查不到。',sup:[['cy','陶瓷隔熱材題材，和星艦無連結']],s:['tps','insight']},
+  flaps:{v:'stack',n:'襟翼（前 2＋後 2）',mk:'S',d:'控制再入姿態與翻正降落。',
+    sp:[['V2','前襟翼縮小並移往頭部背風面（兩片夾角約 140°）','ok'],['後襟翼','90°／270°，翼展合計約 17 m；根弦、尖弦查無','two'],['前襟翼','約 98°／262°，鉸鏈 43.3–48.6 m、伸出約 3.7 m','two'],['V3 致動器','「1 個致動器配 3 顆馬達」說法互相衝突，未確認','two']],
+    make:'SpaceX 自製（致動器也多自製）。',s:['teslaV3','wikiSS','ghdim']},
+  avionics:{v:'stack',n:'航電與電力',mk:'S',d:'電池、逆變器、高壓配電、攝影機、飛控電腦。',
+    sp:[['V3','60 個客製航電單元（整合電池、逆變器、高壓），峰值約 9 MW，約 50 路攝影機畫面','ok'],['V2 基準','2.7 MW、24 個高壓致動器、30 多支攝影機：全部查無','no'],['「電力放大 3 倍以上」','基準沒出處','no']],
+    make:'高度自主整合；外部供應商：查無。',
+    op:'作者認為帶動電池、逆變器、功率元件、PCB、感測器、連接器規格提升（意見，無具名供應商）。',s:['teslaV3','insight']},
+  docking:{v:'stack',n:'太空對接與加油',mk:'S',d:'V3 才有：上級背風側的對接錐與推進劑轉移接頭，為太空加油與登月任務準備。',
+    sp:[['對接','4 個被動對接錐（docking drogues）','ok'],['位置','船尾 156°／204°、約 2.5 m；酬載艙 140°／220°、約 34.5 m','two'],['推進劑轉移接頭','有；船尾快拆板約 180°、2.6–3.5 m','two']],
+    make:'SpaceX 自製。',op:'作者認為低溫閥件、密封件、精密接頭值得追蹤（意見）。',s:['teslaV3','ghdim']},
+  raptor:{v:'sep',n:'Raptor 引擎',mk:'S',d:'SpaceX 自研的甲烷引擎。單具越來越強、重量越來越輕。',
+    tbl:[['版本','海平面推力','引擎本體','含配套硬體'],['Raptor 1','185 噸','2,080 kg','3,630 kg'],['Raptor 2','230 噸','1,630 kg','2,875 kg'],['Raptor 3','約 250 噸（規格 280）','1,525 kg','1,720 kg'],['Raptor 4','約 300 噸（Musk 目標）','與 R3 相近','—']],
+    sp:[['重量數字','SpaceX 2024-08 性能卡','ok'],['R3 250 vs 280 噸','280 為規格、250 為額定，缺官方原文','part'],['R4','Musk 2026-10 目標','tgt']],
+    make:'自主研發與製造。外部材料：ATI、PCC ⚠️（轉述，未讀原文）。',sup:[['atipcc','高溫合金、精密鑄件 ⚠️']],
+    op:'作者認為外部只看金屬粉末、精密加工、檢測設備（意見）。',s:['teslaR','benz','insight']},
+  bengines:{v:'sep',n:'助推器 33 具引擎',mk:'S',d:'中心 3＋內圈 10＋外圈 20。',sp:[['數量與排列','33 具 Raptor 3，3／10／20','ok'],['各圈半徑','約 1.1／2.5／4.4 m（社群量測）；模型外圈用 4.1 m，讓 1.3 m 噴嘴不超出箭身','two'],['Raptor 3','噴嘴出口約 1.3 m、長約 2.9 m、1,525 kg','two']],make:'SpaceX 自製。',s:['satnews','wikiSH','ghdim']},
+  sengines:{v:'sep',n:'上級 6 具引擎',mk:'S',d:'中心 3 具海平面型＋外圈 3 具真空型（大噴嘴）。',sp:[['V3','6 具 Raptor 3（3 海平面＋3 真空）','ok'],['真空型噴嘴','出口約 2.3 m、長約 4.5 m','two'],['排列半徑','查無（模型 1.1／3.1 m 為配合 9 m 箭身的推估）','no'],['V4','9 具（多 3 具真空型）','tgt']],make:'SpaceX 自製。',s:['spaceV3','v4']},
+  payload:{v:'bay',n:'酬載艙（PEZ 門）',mk:'S',d:'Starlink 衛星像 PEZ 糖果一樣從側邊長條門一顆顆推出去。',
+    sp:[['PEZ 門','背風面 124°–236°、高度約 35.3–36.2 m、開口高約 0.85 m','two'],['V3 Starlink','設計上每次最多 60 顆；Flight 14（2026-09-28）實際放 26 顆','two'],['衛星尺寸','收納約 7 × 3.5 m、約 2 噸（二手）；官方：查無','two']],
+    make:'這裡就是「火箭」和「衛星」的分界：火箭本身幾乎全部自製，台廠的機會在下一層的衛星。',s:['lr','tOracle','ghdim']},
+
+  /* —— Starlink V3 —— */
+  sl_bus:{v:'starlink',n:'衛星結構／機構件',mk:'O',d:'衛星本體框架、支架、天線座、精密金屬件。',sp:[['尺寸','收納約 7 × 3.5 m、約 2 噸；厚度查無（模型 0.5 m 示意）','two'],['外部供應','昆桐自述做衛星主要機構件，客戶未具名','part']],
+    sup:[['kt','精密機構件（客戶未具名）']],s:['kt1','tOracle']},
+  sl_rf:{v:'starlink',n:'相控陣天線與射頻',mk:'O',d:'衛星底部朝地面的天線陣列：波導、濾波器、PA／LNA。',sp:[['外部供應','有路透點名的台廠（昇達科）','ok']],
+    sup:[['sda','波導、濾波器、OMT'],['win','GaAs／GaN PA、LNA'],['kingyoup','RF 模組（題材）']],s:['reuters','win']},
+  sl_laser:{v:'starlink',n:'雷射星間鏈路',mk:'S',d:'衛星之間用雷射互傳資料。SpaceX 自製終端，零組件外購。',sp:[['數量','6 具、各 400 Gbps；安裝位置查無（模型示意）','two'],['終端','SpaceX 自製（Starcloud 2026-05 也向 SpaceX 買了 50 具以上）','ok'],['零組件','昇達科、萊德有出貨','part']],
+    sup:[['sda','雷射鏈路組件（量產中）'],['lide','雷射終端元件，每顆 3–4 套'],['tongxin','濾光片（偏弱）'],['ruixin','雷射模組線束（偏弱）']],s:['udnSda2','grok']},
+  sl_pcb:{v:'starlink',n:'PCB 與板材',mk:'O',d:'衛星內的電路板、高頻板材、焊材。',sp:[['外部供應','華通、敬鵬有路透或媒體佐證','part']],
+    sup:[['wt','衛星板（媒體：主要供應商）'],['jp','衛星 PCB（路透點名）'],['yh','衛星 PCB（泰國廠落後）'],['emc','高頻 CCL'],['shenmao','焊材（偏弱）'],['zhaohe','品項不明（偏弱）']],s:['udnWt','reuters']},
+  sl_solar:{v:'starlink',n:'太陽能翼',mk:'S',d:'兩片大型太陽能翼。',sp:[['尺寸','2 片；翼展依 Musk「接近 737」約 36 m 示意；面積、寬度查無','two'],['電池','SpaceX 自產；Singulus 產線合約是給 Starmind，Starlink 用誰的設備：查無','no']],
+    sup:[['ujs','鈣鈦礦（題材）']],s:['sing']},
+  sl_harness:{v:'starlink',n:'衛星內部線束',mk:'O',d:'衛星本體內的低壓電子線、高壓線、訊號線。',sp:[['萬泰科','低壓電子線 2027Q1 首批交貨；客戶「美系衛星通訊業者」未點名；高壓線爭取中','part'],['認證','自由：「本週已通過美國安規認證」vs 鉅亨：「年底前完成最終認證」，說法不一','two']],
+    sup:[['wtk','衛星本體低壓線（2027Q1）']],s:['wtCnyes','wtLtn','wtDj']},
+  sl_thermal:{v:'starlink',n:'熱控',mk:'O',d:'散熱板、熱管、溫控。',sp:[['外部供應','昆桐自述做熱控相關零組件；奇鋐太空散熱在開發（未連到 Starlink）','part']],
+    sup:[['kt','熱控相關零組件（自述）'],['aavid','熱輻射板、低溫熱管（開發中）']],s:['kt1','aavid']},
+  sl_power:{v:'starlink',n:'電力與電池',mk:'S',d:'電池、電源轉換。',sp:[['外部供應商','查無','no']],sup:[['delta','直流供電（題材）']],s:[]},
+  sl_prop:{v:'starlink',n:'推進與姿控',mk:'S',d:'電推進器、反作用輪等。',sp:[['類型','氬氣霍爾推進器','two'],['外部供應商','查無；昆桐自述做「推進與姿態控制」相關零組件','part']],sup:[['kt','推進姿控相關零組件（自述）']],s:['kt1']},
+
+  /* —— Starmind AI1 —— */
+  sm_compute:{v:'starmind',n:'AI 運算酬載',mk:'O',d:'衛星上的 AI 伺服器。',sp:[['晶片','NVIDIA Rubin GPU＋Vera CPU','ok'],['功耗','平均 175 kW、峰值 250 kW（2026-10 版；6 月版 120／150）','ok'],['機櫃','太空版 Vera Rubin NVL72；模型用地面 MGX 尺寸 0.6 × 2.29 × 1.07 m（太空版據報縮小，尺寸查無）','two'],['抗輻射（參考）','Google 用自家 TPU 測試（非 Starmind）：HBM 最敏感，但耐受約屏蔽後五年劑量的 3 倍','ok']],
+    sup:[['nvda','GPU／CPU（獨家）'],['tsmc','晶片代工（間接）'],['intc','Terafab 抗輻射晶片線（推論）']],s:['ai1','nvpr','terafab','wikiSM','reg']},
+  sm_solar:{v:'starmind',n:'太陽能陣列（210 kW）',mk:'S',d:'供應運算用電。',sp:[['功率','210 kW','ok'],['面積','約 840 ㎡（以 250 W/㎡ 推算；模型每側 5 片 6.8 × 12 m）','two'],['電池','SpaceX 用 Singulus HJT 產線自產；首線 2027H1 交貨','ok']],
+    sup:[['singulus','HJT 電池整條產線設備'],['ujs','鈣鈦礦（題材）']],s:['ai1','sing','nbfMass']},
+  sm_rad:{v:'starmind',n:'散熱板（160 ㎡ 液冷）',mk:'O',d:'太空沒有空氣對流，熱只能靠輻射板散掉，這是最大的工程質疑點。',sp:[['規格','160 ㎡ 可展開液冷散熱板（6 月版 110 ㎡）','ok'],['形狀','刀鋒式（板面平行陽光）、位於兩片太陽能翼之間；長寬、片數查無（模型上下各一片 13.5 × 6 m）','two'],['外部供應商','未公開（最重要的觀察點）','no'],['工程質疑','散 1 MW 廢熱約需 1,200 ㎡ 輻射板','two']],
+    sup:[['aavid','熱輻射板、低溫熱管（開發中，客戶未具名）'],['avc','散熱（題材）'],['jentech','均熱片（題材）'],['fsd','快接頭（傳聞）']],s:['ai1','aavid','dgAavid','wikiSM','nbfRad']},
+  sm_laser:{v:'starmind',n:'雷射鏈路',mk:'S',d:'沿用 Starlink 雷射。',sp:[['數量','查無（模型 2 具示意）','no'],['終端','SpaceX 自製','ok'],['昇達科切入 Starmind','傳聞，公司未證實','no']],
+    sup:[['sda','雷射鏈路組件（Starmind 未證實）'],['lide','雷射終端元件（推論可延伸）']],s:['udnSda']},
+  sm_pcb:{v:'starmind',n:'PCB 與板材',mk:'O',d:'運算板、電源板。',sp:[['外部供應商','未公開','no'],['華通','TrendForce 稱開發 AI 運算衛星高頻 HDI（二手）','two']],
+    sup:[['wt','AI 運算衛星 HDI（二手）'],['emc','高頻 CCL（推論）']],s:['peo']},
+  sm_harness:{v:'starmind',n:'線材',mk:'O',d:'高速傳輸線與電源線。',sp:[['外部供應商','未公開','no'],['萬泰科','規劃太空 AI 資料中心輕量化高速線、電源線；無客戶、無時程','tgt']],
+    sup:[['wtk','太空 AI 資料中心線材（規劃）']],s:['wtCnyes']},
+  sm_bus:{v:'starmind',n:'衛星本體',mk:'S',d:'德州 Bastrop 的 Gigasat 工廠生產。',sp:[['尺寸','翼展 75 m、高 30 m（2026-10）；6 月版 70 × 20 m','ok'],['質量','約 2.3–3.3 噸（分析師推算）','two'],['中央模組尺寸','查無（模型 3 m 示意）','no'],['原型 AI1','2027 年初發射','tgt'],['量產','2027 年底','tgt'],['FCC 期限','2033/11 前第一顆、2035/11 前 10 萬顆','ok'],['時程矛盾','SpaceX 說 2027 發射；IPO 文件寫軌道運算最快 2028 啟用','two']],
+    make:'衛星本體、發射、雷射鏈路都自製。',sup:[['spacex','營運、製造、發射']],s:['ai1','fcc','gw','wikiSM','nbfMass']},
+
+  /* —— 地面終端 —— */
+  gd_dish:{v:'ground',n:'用戶天線（碟）',mk:'O',d:'用戶端相控陣天線：天線罩、天線板、射頻／波束成形板、主板。',sp:[['尺寸','Standard：594 × 383 × 39.7 mm、2.9 kg；腳架 142 × 184 × 27.4 mm','ok'],['內部分層','只有第一代圓盤的拆解；Standard 查無，模型層厚為示意','no'],['外部供應','華通被報導也供應地面接收端 PCB','two']],
+    sup:[['wt','地面端 PCB（媒體）'],['tuc','高頻板材（地面站，偏弱）']],s:['udnWt','slSpec']},
+  gd_router:{v:'ground',n:'路由器',mk:'O',d:'Starlink 用戶端路由器。',sp:[['尺寸','Router 3：173 × 93 × 35.75 mm、0.65 kg','ok'],['外部供應','啟碁（越南廠），路透點名','ok']],sup:[['wnc','路由器、網通設備']],s:['reuters','slSpec']},
+  gd_cable:{v:'ground',n:'電源線與網路線',mk:'O',d:'地面設備的電源線、天線到路由器的網路線。',sp:[['線長','標準 15 m（畫面縮短）','ok'],['電源線','萬泰科比重逾八成，泰國廠直供','ok'],['網路線','萬泰科約三成，仍是二階，拚 2027Q2 升一階','ok'],['出貨量','客戶 2027 年地面接收設備估至少 1,200 萬套','two']],
+    sup:[['wtk','電源線逾八成、網路線約三成']],s:['wtLtn','wtDj']},
+};
+
+/* 每個零件的用途（一般工程原理說明，不含供應鏈判斷） */
+const USE={
+  stack:['把酬載送上軌道的完整運載系統：第一級（Super Heavy）負責從地面推到高空、第二級（Starship）負責入軌並載貨。','兩級都設計成回收重複使用，目標是把每公斤發射成本壓到遠低於一次性火箭——這是衛星能大量部署的前提。'],
+  hull:['箭體同時是「容器」與「骨架」：內部就是液態氧與液態甲烷推進劑槽，外殼也承受推力、氣動力與返航時的結構負荷。','不鏽鋼在超低溫（液氧約 −183°C）下仍保有韌性，高溫下強度也比鋁合金好，因此上級的背風面可以不貼熱盾。'],
+  booster:['第一級助推器：起飛時提供全部推力，把整支火箭推離地面、穿過最稠密的大氣層。','分離後翻轉、點火減速飛回發射場，由發射塔的機械臂接住，加注後可再次使用。'],
+  gridfin:['返航時的「舵」：在大氣中以格子翼片轉動偏折氣流，控制助推器的姿態與落點。','也是接住助推器的受力點之一：發射塔機械臂（筷子）托在這附近把助推器吊住。'],
+  hotstage:['讓上級在助推器還沒完全熄火時就點火分離（熱分離），減少分離瞬間的推力空檔、提高運力。','環上的通風口把上級引擎噴出的高溫燃氣排向側面，保護助推器頂部的推進劑槽穹頂。'],
+  ship:['第二級：把酬載送進軌道，同時本身就是貨艙；任務結束後再入大氣層、返回地面重複使用。','V3 起加入對接與推進劑轉移設備，未來可在軌道上互相加油，延伸到月球、火星任務。'],
+  tps:['再入大氣層時，上級以約 7–8 km/s 撞進空氣，前緣溫度上千度；陶瓷瓦把熱擋在外面，保護下方的不鏽鋼結構。','做成六角形小片是為了吸收熱脹冷縮、方便單片更換；縫隙另以密封氈封住防止熱氣鑽入。'],
+  flaps:['再入時上級「腹部朝下」像跳傘一樣減速，四片襟翼個別轉動來控制俯仰、偏航與滾轉。','落地前再配合引擎點火把機身翻正成直立降落姿態。'],
+  avionics:['火箭的大腦與電力系統：飛行電腦負責導航、姿態控制與引擎指令；電池與逆變器供電給襟翼致動器、閥門與感測器。','攝影機與感測器回傳數據，讓地面監控並用於下一次的改良。'],
+  docking:['讓兩艘星艦在軌道上對接，把一艘的推進劑轉移到另一艘（軌道加油）。','長程任務（登月、火星）燃料不夠一次帶足，必須先在軌道補滿；這是 V3 才有的硬體。'],
+  raptor:['燃燒液態甲烷與液態氧的火箭引擎，是整支火箭的動力來源。','甲烷燃燒較乾淨、不易積碳，適合重複使用；推重比、可靠度與製造成本是迭代重點。'],
+  bengines:['33 具同時點火，產生把整支火箭推離地面的起飛推力；引擎數量多，個別失效時其餘仍能補償。','分離後再點火讓助推器減速、返航；哪幾具可擺動、返航點哪幾具，查無公開來源。'],
+  sengines:['海平面型噴嘴較小，適合在大氣中點火（降落翻正）；真空型噴嘴很大，在太空中效率更高，負責入軌加速。','兩種混搭，讓上級既能在太空推進也能在地面降落。'],
+  payload:['貨艙與釋放機構：衛星在艙內疊成一疊，到達軌道後由側邊長條門一顆接一顆推出（PEZ 糖果盒的方式）。','一次大量釋放是星艦能快速部署大型衛星星系的關鍵。'],
+  sl_bus:['衛星的骨架：所有設備（天線、電池、推進器、電路板）都固定在本體結構上，也承受發射時的震動與加速度。','扁平造型方便在貨艙裡一顆疊一顆，提高一次載運的數量。'],
+  sl_rf:['朝向地面的相控陣天線：用電子方式（而不是轉動天線）同時產生許多細波束，對準不同地區的用戶收發訊號。','波導、濾波器把不同頻段的訊號分開；功率放大器（PA）放大發射訊號，低雜訊放大器（LNA）放大接收到的微弱訊號。'],
+  sl_laser:['衛星和衛星之間用雷射光互傳資料，形成太空中的骨幹網路。','資料可以在衛星間轉送，不必每一跳都回到地面站，因此能覆蓋海洋、極區，也降低延遲。'],
+  sl_pcb:['承載衛星上所有電子元件的電路板：控制電腦、射頻電路、電源管理都在上面。','太空用的板材要耐溫度劇烈變化、耐輻射，高頻部分還要低訊號損耗。'],
+  sl_solar:['衛星唯一的電力來源：把陽光轉成電，供天線、雷射、電腦使用，並為電池充電。','衛星繞到地球背面（日蝕段）時沒有陽光，靠電池撐過。'],
+  sl_harness:['衛星內部的「血管與神經」：電源線把電送到各設備，訊號線在設備之間傳資料。','太空用線材要輕、耐輻射、耐高低溫，且在真空中不能釋出氣體污染光學元件。'],
+  sl_thermal:['維持衛星內部溫度在設備能正常工作的範圍：向陽面可能很熱、背陽面極冷。','靠散熱板把多餘的熱輻射到太空，熱管把熱從發熱元件搬到散熱板，加熱器在太冷時保溫；金色箔是多層隔熱毯。'],
+  sl_power:['電池儲存太陽能板白天發的電，在日蝕段供電。','電源轉換模組把電壓轉成各設備需要的規格，並管理充放電。'],
+  sl_prop:['電推進器（霍爾推進器）用電把氬氣離子化再高速噴出，推力很小但非常省燃料。','用途：入軌後爬升到工作軌道、維持軌道高度、閃避碎片，壽命結束時主動降軌燒毀。反作用輪則用來調整衛星指向。'],
+  sm_compute:['衛星上的 AI 伺服器：執行模型訓練或推論，等於把資料中心的運算機櫃搬到太空。','概念是用太空中幾乎不間斷的太陽能供電、把散熱交給輻射板，繞過地面的電力與土地限制。'],
+  sm_solar:['供應運算需要的大量電力（210 kW 級，遠大於一般通訊衛星）。','軌道上陽光比地面強、不受天氣與晝夜影響（依軌道而定），是太空資料中心最主要的經濟論點。'],
+  sm_rad:['太空是真空，沒有空氣可以對流散熱；GPU 產生的熱只能靠液體迴路搬到大面積板子上，以紅外線輻射出去。','板面平行於陽光（刀鋒式），避免自己被太陽曬熱。散熱面積是太空資料中心最大的工程瓶頸。'],
+  sm_laser:['把運算結果與資料傳回 Starlink 網路或地面，也讓多顆運算衛星彼此連線。','頻寬決定這些衛星能做哪類工作（大量資料進出的工作較不適合）。'],
+  sm_pcb:['運算板與電源板：承載 GPU、CPU、記憶體，以及把太陽能電力轉成晶片需要的低電壓、大電流。','高功率、高速訊號加上太空輻射與溫差，對板材與製程要求都很高。'],
+  sm_harness:['運算模組內的高速傳輸線（晶片與晶片、伺服器與雷射終端之間）與大電流電源線。','要輕量化、耐輻射，並在真空中不釋氣。'],
+  sm_bus:['運算衛星的本體：固定運算模組、太陽能翼、散熱板與雷射終端，並負責姿態控制與軌道維持。','結構要撐住展開後很大的太陽能翼與散熱板。'],
+  gd_dish:['用戶家裡的相控陣天線：自動用電子波束追蹤頭頂快速移動的衛星，不需要馬達轉動對準。','層次由外到內：天線罩（防水防曬）→ 天線元件板（收發電磁波）→ 射頻／波束成形板（控制每個元件的相位）→ 背殼與主板。'],
+  gd_router:['把天線收到的衛星網路轉成家裡的 Wi-Fi 與有線網路。','也負責供電給天線（透過同一條線）與網路管理。'],
+  gd_cable:['天線到路由器的連接線：同時傳送電力與網路資料。','電源線把市電接到路由器／電源供應器；線材品質影響戶外耐候與長距離供電的穩定度。'],
+};
+/* 每個視圖的說明 */
+const VIEWS={
+  stack:{n:'① 火箭全貌',d:'Starship V3 在發射台上。點編號看各部位：誰做、規格、查證狀態。結論先講：<b>火箭本身幾乎全部 SpaceX 自製</b>，外部供應商幾乎都查無。',key:['stack','hull','booster','gridfin','hotstage','ship','tps','flaps','avionics','docking']},
+  sep:{n:'② 級間分離',d:'熱分離：上級在助推器熄火前點火，助推器隨後翻轉返航（模型示意）。這一層看引擎。',key:['raptor','bengines','sengines']},
+  bay:{n:'③ 酬載艙',d:'上級側邊的長條門推出 Starlink V3 衛星。<b>從這一層往下，才是台廠真正的機會。</b>',key:['payload']},
+  starlink:{n:'④ Starlink V3 通訊衛星（示意）',d:'星艦載運的新一代通訊衛星（2026-09-28 Flight 14 首次部署 26 顆 ⚠️）。<b>注意：台廠供貨證據是針對 Starlink 整體，不一定是 V3。</b>這一層公司旁標的是 Starlink 供貨證據，不是太空資料中心等級。拖上方「拆解程度」可展開。',key:['sl_bus','sl_rf','sl_laser','sl_pcb','sl_solar','sl_harness','sl_thermal','sl_power','sl_prop']},
+  starmind:{n:'⑤ Starmind AI1 太空資料中心衛星（示意）',d:'2026-11-25 FCC 核准、原型 2027 年初發射。<b>散熱板、太陽能板、電池、PCB、線材的外部供應商都還沒公開</b>。',key:['sm_compute','sm_solar','sm_rad','sm_laser','sm_pcb','sm_harness','sm_bus']},
+  ground:{n:'⑥ 地面終端（示意）',d:'用戶家裡的天線、路由器、線材。台廠出貨量最大、證據最清楚的一段。',key:['gd_dish','gd_router','gd_cable']},
+};
+
+/* =====================================================================
+   three.js 基本設定
+   ===================================================================== */
+const stage=document.getElementById('stage');
+const scene=new THREE.Scene();
+const BG_SKY=new THREE.Color(0x0a1020), BG_SPACE=new THREE.Color(0x03040a);
+scene.background=BG_SKY.clone();
+const camera=new THREE.PerspectiveCamera(42,1,0.1,3000);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+const labelRenderer=new CSS2DRenderer();
+Object.assign(labelRenderer.domElement.style,{position:'absolute',top:'0',pointerEvents:'none'});
+stage.appendChild(labelRenderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.maxDistance=900;
+scene.add(new THREE.HemisphereLight(0xbcd4ff,0x1a1410,0.55));
+const sun=new THREE.DirectionalLight(0xfff4e0,2.2); sun.position.set(120,180,140); scene.add(sun);
+const rim=new THREE.DirectionalLight(0x88aaff,0.6); rim.position.set(-150,60,-120); scene.add(rim);
+
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h); labelRenderer.setSize(w,h);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);
+(()=>{ // 右側欄拖曳
+  const grip=document.getElementById('pgrip'),root=document.documentElement,DEF=494;
+  const setW=w=>{w=Math.max(300,Math.min(innerWidth-360,w));root.style.setProperty('--pw',w+'px');resize();return w;};
+  try{const v=+localStorage.getItem('satPanelW'); if(v) setW(v);}catch(e){}
+  let drag=false;
+  grip.addEventListener('pointerdown',e=>{drag=true;grip.setPointerCapture(e.pointerId);document.body.classList.add('dragging');e.preventDefault();});
+  grip.addEventListener('pointermove',e=>{if(drag) setW(innerWidth-e.clientX);});
+  const end=()=>{if(!drag)return;drag=false;document.body.classList.remove('dragging');try{localStorage.setItem('satPanelW',parseInt(getComputedStyle(root).getPropertyValue('--pw')));}catch(_){}};
+  grip.addEventListener('pointerup',end); grip.addEventListener('pointercancel',end);
+  grip.addEventListener('dblclick',()=>{setW(DEF);try{localStorage.removeItem('satPanelW');}catch(_){}});
+})();
+
+/* ---------- 貼圖 ---------- */
+function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}return t;}
+function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+// 不鏽鋼：縱向拉絲＋環段焊道
+const steelTex=canvasTex(512,1024,(g,w,h)=>{
+  g.fillStyle='#cfd4db';g.fillRect(0,0,w,h);
+  for(let i=0;i<1400;i++){const x=rnd(i)*w;g.strokeStyle=`rgba(${rnd(i+9)>.5?255:120},${rnd(i+9)>.5?255:125},${rnd(i+9)>.5?255:135},${0.05+rnd(i+3)*0.08})`;g.lineWidth=0.5+rnd(i+5)*1.5;g.beginPath();g.moveTo(x,0);g.lineTo(x+rnd(i+7)*6-3,h);g.stroke();}
+  for(let y=0;y<h;y+=256){g.fillStyle='rgba(110,115,125,.35)';g.fillRect(0,y,w,2);g.fillStyle='rgba(255,255,255,.22)';g.fillRect(0,y+2,w,1);}
+  for(let i=0;i<40;i++){g.fillStyle=`rgba(150,120,90,${0.03+rnd(i+40)*0.05})`;g.beginPath();g.ellipse(rnd(i+50)*w,rnd(i+60)*h,20+rnd(i)*60,6+rnd(i+1)*20,0,0,7);g.fill();}
+},true);
+// 六角形熱盾瓦
+const tileTex=canvasTex(1024,1024,(g,w,h)=>{
+  g.fillStyle='#08090a';g.fillRect(0,0,w,h);
+  const R=26,dx=R*Math.sqrt(3),dy=R*1.5;
+  let k=0;
+  for(let row=-1;row*dy<h+R;row++)for(let col=-1;col*dx<w+R;col++){
+    const cx=col*dx+(row%2?dx/2:0),cy=row*dy; const v=24+rnd(k++)*16|0;
+    g.fillStyle=`rgb(${v},${v},${v+2})`;g.beginPath();
+    for(let a=0;a<6;a++){const t=Math.PI/3*a+Math.PI/6;g.lineTo(cx+(R-1.6)*Math.cos(t),cy+(R-1.6)*Math.sin(t));}
+    g.closePath();g.fill();
+    if(rnd(k+999)>.997){g.fillStyle='rgba(210,210,215,.55)';g.fill();}
+  }
+},true);
+// 柵格翼（格子＋透明孔）
+const gridTex=canvasTex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#5b6068';g.lineWidth=7;
+  for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*w/8,0);g.lineTo(i*w/8,h);g.stroke();g.beginPath();g.moveTo(0,i*h/8);g.lineTo(w,i*h/8);g.stroke();}
+  g.lineWidth=14;g.strokeRect(0,0,w,h);});
+// 熱分離環通風口
+const ventTex=canvasTex(1024,128,(g,w,h)=>{g.fillStyle='#b9bec6';g.fillRect(0,0,w,h);g.fillStyle='#17191d';
+  for(let i=0;i<36;i++){g.beginPath();g.roundRect(i*w/36+6,18,w/36-12,h-36,6);g.fill();}},true);
+// 太陽能板
+function solarTex(cols,rows,base='#1b2b55'){return canvasTex(512,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const x=i*w/cols,y=j*h/rows;g.fillStyle=`rgb(${28+rnd(i*31+j)*12|0},${44+rnd(i+j*17)*14|0},${92+rnd(i*7+j*3)*30|0})`;g.fillRect(x+2,y+2,w/cols-4,h/rows-4);
+    g.strokeStyle='rgba(200,210,230,.35)';g.lineWidth=1;g.beginPath();g.moveTo(x+2,y+h/rows/2);g.lineTo(x+w/cols-2,y+h/rows/2);g.stroke();}});}
+const solarA=solarTex(10,16), solarB=solarTex(14,10,'#0f1a35');
+// 相控陣（金色貼片）
+const patchTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#1e3a24';g.fillRect(0,0,w,h);g.fillStyle='#d4a84a';
+  for(let i=0;i<24;i++)for(let j=0;j<24;j++){g.fillRect(i*w/24+5,j*h/24+5,w/24-10,h/24-10);}});
+const pcbTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#14532d';g.fillRect(0,0,w,h);g.strokeStyle='rgba(212,168,74,.7)';g.lineWidth=2;
+  for(let i=0;i<60;i++){g.beginPath();let x=rnd(i)*w,y=rnd(i+1)*h;g.moveTo(x,y);x+=rnd(i+2)*120-60;g.lineTo(x,y);y+=rnd(i+3)*120-60;g.lineTo(x,y);g.stroke();}
+  for(let i=0;i<12;i++){g.fillStyle='#111';g.fillRect(rnd(i+70)*w*.85,rnd(i+80)*h*.85,40+rnd(i)*40,40+rnd(i+5)*30);}});
+const rackTex=canvasTex(256,512,(g,w,h)=>{g.fillStyle='#0d1117';g.fillRect(0,0,w,h);
+  for(let j=0;j<16;j++){g.fillStyle='#1f2937';g.fillRect(8,j*h/16+4,w-16,h/16-8);for(let k=0;k<6;k++){g.fillStyle=rnd(j*6+k)>.4?'#22c55e':'#0ea5e9';g.fillRect(16+k*10,j*h/16+12,5,5);}}});
+
+/* ---------- 材質 ---------- */
+const M={
+  steel:new THREE.MeshStandardMaterial({color:0xffffff,map:steelTex,metalness:0.78,roughness:0.3,envMapIntensity:1.3}),
+  tile:new THREE.MeshStandardMaterial({color:0xffffff,map:tileTex,metalness:0.1,roughness:0.85}),
+  dark:new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:0.6,roughness:0.5}),
+  bell:new THREE.MeshStandardMaterial({color:0x8a8f96,metalness:0.85,roughness:0.38,side:THREE.DoubleSide}),
+  bellIn:new THREE.MeshStandardMaterial({color:0x3a2c22,metalness:0.6,roughness:0.6,side:THREE.BackSide}),
+  copper:new THREE.MeshStandardMaterial({color:0xb87333,metalness:0.9,roughness:0.35}),
+  grid:new THREE.MeshStandardMaterial({color:0xffffff,map:gridTex,alphaTest:0.5,transparent:false,side:THREE.DoubleSide,metalness:0.8,roughness:0.4}),
+  vent:new THREE.MeshStandardMaterial({color:0xffffff,map:ventTex,metalness:0.85,roughness:0.35,side:THREE.DoubleSide}),
+  concrete:new THREE.MeshStandardMaterial({color:0x6b6a66,roughness:0.95}),
+  ground:new THREE.MeshStandardMaterial({color:0x3b3a36,roughness:1}),
+  tower:new THREE.MeshStandardMaterial({color:0x4b5058,metalness:0.6,roughness:0.55}),
+  white:new THREE.MeshStandardMaterial({color:0xe9edf2,roughness:0.55,metalness:0.1}),
+  foil:new THREE.MeshStandardMaterial({color:0xd9a441,metalness:1,roughness:0.28}),
+  black:new THREE.MeshStandardMaterial({color:0x15171b,roughness:0.6}),
+  solarA:new THREE.MeshStandardMaterial({map:solarA,metalness:0.4,roughness:0.3,side:THREE.DoubleSide}),
+  solarB:new THREE.MeshStandardMaterial({map:solarB,metalness:0.4,roughness:0.3,side:THREE.DoubleSide}),
+  patch:new THREE.MeshStandardMaterial({map:patchTex,metalness:0.4,roughness:0.5}),
+  pcb:new THREE.MeshStandardMaterial({map:pcbTex,roughness:0.6}),
+  rack:new THREE.MeshStandardMaterial({map:rackTex,roughness:0.5,emissive:0x0b3d22,emissiveIntensity:0.35}),
+  rad:new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:0.35,metalness:0.05,side:THREE.DoubleSide}),
+  pipe:new THREE.MeshStandardMaterial({color:0xa7b0bb,metalness:0.8,roughness:0.3}),
+  glass:new THREE.MeshStandardMaterial({color:0x223344,metalness:0.2,roughness:0.1,emissive:0x112233}),
+  cableOr:new THREE.MeshStandardMaterial({color:0xf97316,roughness:0.6}),
+  cableBk:new THREE.MeshStandardMaterial({color:0x111111,roughness:0.6}),
+  tileFlap:(()=>{const t=tileTex.clone();t.repeat.set(0.09,0.09);t.needsUpdate=true;return new THREE.MeshStandardMaterial({map:t,metalness:0.1,roughness:0.85,side:THREE.DoubleSide});})(),
+  flame:new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false}),
+};
+
+/* ---------- 建模小工具 ---------- */
+const V3=THREE.Vector3;
+function mesh(geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);return m;}
+function tube(pts,r,mat,seg=40){return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),seg,r,8,false),mat);}
+function tagPart(obj,pid){obj.userData.pid=pid;return obj;}
+function own(group){ // 每個零件自己的材質，才能單獨高亮
+  group.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}});return group;}
+function bellGeo(rExit,len,rThroat=0.22){
+  const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new THREE.Vector2(rThroat+(rExit-rThroat)*Math.pow(t,0.62),-t*len));}
+  return new THREE.LatheGeometry(pts,40);
+}
+function raptor(rExit,len){ // 單具 Raptor（powerhead＋噴嘴）
+  const g=new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.38,0.3,0.9,16),M.dark,0,0.45,0));
+  g.add(mesh(new THREE.SphereGeometry(0.22,12,8),M.copper,0.32,0.75,0));
+  g.add(mesh(new THREE.SphereGeometry(0.22,12,8),M.copper,-0.32,0.75,0));
+  const b=mesh(bellGeo(rExit,len),M.bell);g.add(b);
+  const bi=mesh(bellGeo(rExit*0.97,len*0.98),M.bellIn);g.add(bi);
+  return g;
+}
+
+/* =====================================================================
+   火箭（1 單位＝1 公尺；依公開尺寸重建，見各零件「尺寸來源」）
+   方位角 θ：0°＝迎風面（熱盾，+z）、90°/270°＝±x、180°＝背風面（-z）
+   ===================================================================== */
+const R=4.5, PAD=22; // 直徑 9 m；發射架高度查無（PAD 為示意）
+const AZ=(deg,r,y)=>new V3(r*Math.sin(deg*Math.PI/180),y,r*Math.cos(deg*Math.PI/180));
+const world=new THREE.Group(); scene.add(world);
+const rocket=new THREE.Group(); world.add(rocket);
+const booster=new THREE.Group(); rocket.add(booster);
+const ship=new THREE.Group(); rocket.add(ship);
+const partObjs={}; // pid → [Object3D]
+function reg(pid,obj){if(!obj.userData.owned){own(obj);obj.userData.owned=true;}(partObjs[pid]=partObjs[pid]||[]).push(obj);tagPart(obj,pid);return obj;}
+function ghostBox(geo,x,y,z){const m=mesh(geo,new THREE.MeshBasicMaterial({visible:false}),x,y,z);m.userData.ghost=true;return m;}
+
+// ---- Super Heavy（V3：72.3 m＝本體 68.3＋熱分離環 4）----
+const BH=68.3, HSR=4, BTOT=BH+HSR;
+{
+  const hull=own(new THREE.Group());
+  const body=mesh(new THREE.CylinderGeometry(R,R,BH,72,1,true),M.steel.clone(),0,BH/2,0);
+  body.material.map=steelTex.clone();body.material.map.repeat.set(3,BH/7.3);body.material.map.needsUpdate=true; // 焊道約每 1.83 m 一環（貼圖 4 環一組）
+  hull.add(body);
+  hull.add(mesh(new THREE.CylinderGeometry(R,R*1.01,2.0,72,1,true),M.dark.clone(),0,1.0,0)); // 引擎艙裙
+  hull.add(mesh(new THREE.CircleGeometry(R,48).rotateX(Math.PI/2),M.dark.clone(),0,0.02,0));
+  // 縱向線槽（raceway，方位約 178° ⚠️）
+  const rw=mesh(new THREE.BoxGeometry(0.7,BH-6,0.55),M.steel.clone());rw.position.copy(AZ(178,R+0.2,(BH-6)/2+2));rw.lookAt(0,rw.position.y,0);hull.add(rw);
+  booster.add(reg('booster',hull));
+  // 33 具 Raptor 3：中心 3＋內圈 10＋外圈 20（半徑 1.1／2.5／4.1 m；外圈社群量測約 4.4 ⚠️，縮到 4.1 讓噴嘴不超出 9 m 箭身）
+  const eng=own(new THREE.Group());
+  const ring=(n,r,rot=0)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rot;const e=raptor(0.65,2.0);e.position.set(r*Math.cos(a),-0.1,r*Math.sin(a));eng.add(e);}};
+  ring(3,1.1,0.3);ring(10,2.5);ring(20,4.1,0.08);
+  booster.add(reg('bengines',eng));
+  // 柵格翼（V3：3 片，間隔 90°/90°/180°；平放，伸出 4.2 × 寬 3.2 × 厚 0.5；高度約 64.6–66.1 m ⚠️）
+  const gf=own(new THREE.Group());
+  for(const deg of [0,90,270]){const f=new THREE.Group();
+    const top=mesh(new THREE.BoxGeometry(3.2,0.5,4.2),M.grid);f.add(top);
+    f.add(mesh(new THREE.BoxGeometry(3.3,0.55,0.18),M.tower,0,0,2.1));f.add(mesh(new THREE.BoxGeometry(3.3,0.55,0.18),M.tower,0,0,-2.1));
+    f.add(mesh(new THREE.BoxGeometry(0.18,0.55,4.2),M.tower,1.6,0,0));f.add(mesh(new THREE.BoxGeometry(0.18,0.55,4.2),M.tower,-1.6,0,0));
+    const p=AZ(deg,R+2.1,65.35);f.position.copy(p);f.rotation.y=deg*Math.PI/180;f.rotation.x=0.18;gf.add(f);}
+  booster.add(reg('gridfin',gf));
+  // 熱分離環（V3 整合在助推器頂端，68.3–72.3 m；通風口樣式查無，畫面為示意）
+  const hs=own(new THREE.Group());
+  hs.add(mesh(new THREE.CylinderGeometry(R,R,HSR,72,1,true),M.vent,0,BH+HSR/2,0));
+  hs.add(mesh(new THREE.SphereGeometry(R*0.98,48,16,0,Math.PI*2,0,Math.PI/2).scale(1,0.33,1),M.steel,0,BH,0)); // 外露前穹頂（加鋼層保護）
+  hs.add(mesh(new THREE.TorusGeometry(R,0.12,8,72).rotateX(Math.PI/2),M.dark,0,BTOT,0));
+  booster.add(reg('hotstage',hs));
+}
+const SHIP0=BTOT; // 上級坐在熱分離環上：72.3＋52.1＝124.4 m
+// ---- Starship 上級（52.1 m＝筒身 38.4〔21 環 × 1.83 m〕＋鼻錐 13.7 ⚠️）----
+const SB=38.4, NOSE=13.7;
+const noseR=h=>Math.max(0.05,R*Math.pow(Math.cos(Math.min(1,Math.max(0,h/NOSE))*Math.PI/2),0.72)); // 鼻錐形狀查無，用切線卵形示意
+{
+  const hull=own(new THREE.Group());
+  const body=mesh(new THREE.CylinderGeometry(R,R,SB,72,1,true),M.steel.clone(),0,SB/2,0);
+  body.material.map=steelTex.clone();body.material.map.repeat.set(3,SB/7.3);body.material.map.needsUpdate=true;hull.add(body);
+  const pts=[];for(let i=0;i<=30;i++){const t=i/30;pts.push(new THREE.Vector2(noseR(t*NOSE),t*NOSE));}
+  hull.add(mesh(new THREE.LatheGeometry(pts,72),M.steel.clone(),0,SB,0));
+  hull.add(mesh(new THREE.CircleGeometry(R,48).rotateX(Math.PI/2),M.dark.clone(),0,0.02,0));
+  // 接住用銷（catch pins，90°／270°，39.0–39.9 m ⚠️）
+  for(const deg of [90,270]){const c=mesh(new THREE.BoxGeometry(1.0,0.9,0.6),M.dark.clone());c.position.copy(AZ(deg,noseR(39.45-SB)+0.3,39.45));c.lookAt(0,39.45,0);hull.add(c);}
+  // 船尾加注快拆板（約 180°、2.6–3.5 m ⚠️）
+  const qd=mesh(new THREE.BoxGeometry(1.6,0.9,0.25),M.dark.clone());qd.position.copy(AZ(180,R+0.12,3.05));qd.lookAt(0,3.05,0);hull.add(qd);
+  ship.add(reg('ship',hull));
+  // 熱盾：筒身迎風面 ±105°、鼻錐 ±128°（分界台階約 39.5 m ⚠️）
+  const tps=own(new THREE.Group());
+  const tb=mesh(new THREE.CylinderGeometry(R+0.06,R+0.06,SB,72,1,true,Math.PI*(-105/180),Math.PI*(210/180)),M.tile.clone(),0,SB/2,0);
+  tb.material.map=tileTex.clone();tb.material.map.repeat.set(3,SB/12);tb.material.map.needsUpdate=true;tps.add(tb);
+  const seg=(h0,h1,n)=>{const a=[];for(let i=0;i<=n;i++){const h=h0+(h1-h0)*i/n;a.push(new THREE.Vector2(noseR(h)+0.06,h));}return a;};
+  const np1=seg(0,1.1,3), np2=seg(1.1,NOSE*0.92,26); // 39.5 m（鼻錐起算 1.1 m）以上改 ±128°
+  const tn1=mesh(new THREE.LatheGeometry(np1,72,Math.PI*(-105/180),Math.PI*(210/180)),M.tile.clone(),0,SB,0);
+  const tn2=mesh(new THREE.LatheGeometry(np2,72,Math.PI*(-128/180),Math.PI*(256/180)),M.tile.clone(),0,SB,0);
+  for(const t of [tn1,tn2]){t.material.map=tileTex.clone();t.material.map.repeat.set(3,1);t.material.map.needsUpdate=true;tps.add(t);}
+  ship.add(reg('tps',tps));
+  // 襟翼：後 2（90°/270°，翼展合計約 17 m→各伸出 4 m；前緣頂 15 m、翼尖頂 8.6 m ⚠️）
+  //       前 2（98°/262°，鉸鏈 43.3–48.6 m、伸出 3.7 m ⚠️；尖弦查無）
+  const flaps=own(new THREE.Group());
+  const flap=(pts,th)=>{const s=new THREE.Shape();s.moveTo(...pts[0]);pts.slice(1).forEach(p=>s.lineTo(...p));s.closePath();
+    const g=new THREE.Group();const st=mesh(new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false}),M.steel);st.position.z=-th;g.add(st);
+    const tl=mesh(new THREE.ShapeGeometry(s),M.tileFlap);tl.position.z=0.01;g.add(tl);return g;};
+  for(const sx of [1,-1]){
+    const a=flap([[0,1.2],[4,1.2],[4,8.6],[0,15]],0.45);a.position.set(sx*(R-0.1),0,0);a.scale.x=sx;flaps.add(a);
+    const r0=noseR(43.3-SB),r1=noseR(48.6-SB),dr=r1-r0;
+    const f=flap([[0,0],[3.7,0.5],[3.7+dr,4.0],[dr,5.3]],0.35);f.position.x=r0;
+    const g=new THREE.Group();g.add(f);g.position.y=43.3;g.scale.x=sx;g.rotation.y=sx*8*Math.PI/180;flaps.add(g);
+  }
+  ship.add(reg('flaps',flaps));
+  // 對接錐（V3：4 個被動錐）：船尾 156°/204°、約 2.5 m；酬載艙 140°/220°、約 34.5 m ⚠️
+  const dock=own(new THREE.Group());
+  for(const [deg,y] of [[156,2.55],[204,2.55],[140,34.5],[220,34.5]]){
+    const d=new THREE.Group();d.add(mesh(new THREE.CylinderGeometry(0.45,0.6,0.35,24).rotateX(Math.PI/2),M.dark));d.add(mesh(new THREE.TorusGeometry(0.5,0.07,8,24),M.foil,0,0,0.18));
+    d.position.copy(AZ(deg,R+0.15,y));d.lookAt(AZ(deg,R+5,y));dock.add(d);}
+  ship.add(reg('docking',dock));
+  // PEZ 門：背風面 124°–236°、35.3–36.2 m（開口高約 0.85 m ⚠️）
+  const door=own(new THREE.Group());
+  door.add(mesh(new THREE.CylinderGeometry(R+0.05,R+0.05,0.9,32,1,true,124*Math.PI/180,112*Math.PI/180),M.black,0,35.75,0));
+  ship.add(reg('payload',door));
+  // 航電在艙內，外觀看不到（只有標記）
+  // 6 具引擎：中心 3 具海平面型（噴嘴約 1.3 m）＋外圈 3 具真空型（噴嘴約 2.3 m、長約 4.5 m ⚠️）；排列半徑查無（1.1／3.1 m 為配合 9 m 箭身的推估）
+  const se=own(new THREE.Group());
+  for(let i=0;i<3;i++){const a=i/3*Math.PI*2;const e=raptor(0.65,2.0);e.position.set(1.1*Math.cos(a),0,1.1*Math.sin(a));se.add(e);
+    const v=raptor(1.15,3.6);v.position.set(3.1*Math.cos(a+Math.PI/3),0,3.1*Math.sin(a+Math.PI/3));se.add(v);}
+  ship.add(reg('sengines',se));
+  ship.position.y=SHIP0;
+}
+// 整體點選「Starship V3 全疊」用透明外殼
+rocket.add(reg('stack',ghostBox(new THREE.CylinderGeometry(R+1.2,R+1.2,124.4,16,1,true),0,62.2,0)));
+rocket.position.y=PAD;
+
+// ---- 發射台、發射塔、地面（發射架高度、塔距查無：示意）----
+const pad=new THREE.Group(); world.add(pad);
+pad.add(mesh(new THREE.CircleGeometry(260,64).rotateX(-Math.PI/2),M.ground,0,0,0));
+pad.add(mesh(new THREE.CylinderGeometry(9,10,2.5,40),M.concrete,0,PAD-1.2,0));
+pad.add(mesh(new THREE.TorusGeometry(6.2,0.6,10,40).rotateX(Math.PI/2),M.tower,0,PAD+0.2,0));
+for(let i=0;i<6;i++){const a=i/6*Math.PI*2;pad.add(mesh(new THREE.BoxGeometry(1.6,PAD-2.5,1.6),M.concrete,8*Math.cos(a),(PAD-2.5)/2,8*Math.sin(a)));}
+pad.add(mesh(new THREE.CylinderGeometry(4,4,0.4,32),M.dark,0,0.2,0));
+{ // 發射塔（約 146 m ⚠️，來源 474–480 ft 不一）＋筷子
+  const T=new THREE.Group(), TX=-17, W=9, TH=146;
+  for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]) T.add(mesh(new THREE.BoxGeometry(1,TH,1),M.tower,TX+dx*W/2,TH/2,dz*W/2));
+  for(let y=6;y<TH;y+=7){
+    for(const [a,b] of [[[-1,-1],[1,-1]],[[1,-1],[1,1]],[[1,1],[-1,1]],[[-1,1],[-1,-1]]]){
+      const p1=new V3(TX+a[0]*W/2,y,a[1]*W/2),p2=new V3(TX+b[0]*W/2,y,b[1]*W/2);
+      const h=mesh(new THREE.BoxGeometry(p1.distanceTo(p2),0.45,0.45),M.tower);h.position.copy(p1.clone().add(p2).multiplyScalar(.5));h.lookAt(p2);h.rotateY(Math.PI/2);T.add(h);
+      const p3=new V3(TX+b[0]*W/2,y+7,b[1]*W/2);const dg=mesh(new THREE.BoxGeometry(0.3,0.3,p1.distanceTo(p3)),M.tower);dg.position.copy(p1.clone().add(p3).multiplyScalar(.5));dg.lookAt(p3);T.add(dg);
+    }
+  }
+  // 筷子：在柵格翼下方（安裝高度查無，示意）
+  for(const s of [1,-1]){const arm=new THREE.Group();arm.add(mesh(new THREE.BoxGeometry(15,1.8,1.4),M.tower,7.5,0,0));arm.add(mesh(new THREE.BoxGeometry(1.2,2.4,2),M.dark,14.4,0,0));
+    arm.position.set(TX+W/2,PAD+BH-5,s*3.4);arm.rotation.y=-s*0.32;T.add(arm);}
+  // 上級加注臂：對到船尾背風面快拆板（約 3 m）
+  const qd=new THREE.Group();qd.add(mesh(new THREE.BoxGeometry(8,1.4,1.6),M.tower,4,0,0));qd.position.set(TX+W/2,PAD+SHIP0+3.05,0);T.add(qd);
+  T.rotation.y=-Math.PI/2; pad.add(T); // 塔在背風側（-z）
+}
+// 星空（分離與衛星視圖用）
+const stars=(()=>{const g=new THREE.BufferGeometry(),n=2500,p=new Float32Array(n*3);for(let i=0;i<n;i++){const v=new V3(rnd(i)-.5,rnd(i+n)-.5,rnd(i+2*n)-.5).normalize().multiplyScalar(1200+rnd(i+3*n)*400);p.set([v.x,v.y,v.z],i*3);}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));return new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false}));})();
+scene.add(stars);
+const flameS=new THREE.Group();
+for(let i=0;i<3;i++){const a=i/3*Math.PI*2;const f=mesh(new THREE.ConeGeometry(0.7,9,16,1,true),M.flame,1.1*Math.cos(a),-6.6,1.1*Math.sin(a));f.rotation.x=Math.PI;flameS.add(f);}
+ship.add(flameS);
+
+/* ---- 酬載艙：扁平 Starlink V3（收納約 7 × 3.5 m ⚠️）從背風面長條門一顆顆推出 ---- */
+const DOORY=35.75;
+const bayG=new THREE.Group(); ship.add(bayG);
+const baySats=[];
+for(let i=0;i<9;i++){const s=new THREE.Group();
+  s.add(mesh(new THREE.BoxGeometry(7,0.32,3.5),M.white));
+  s.add(mesh(new THREE.BoxGeometry(6.6,0.05,3.2),M.patch,0,-0.185,0));
+  s.add(mesh(new THREE.BoxGeometry(2.2,0.1,3.3),M.solarA,-2.2,0.21,0));
+  reg('payload',s); bayG.add(s); baySats.push(s);}
+bayG.visible=false;
+
+/* =====================================================================
+   衛星：Starlink V3、Starmind AI1、地面終端（依公開尺寸，缺的部分標示）
+   ===================================================================== */
+function explodable(){return {g:new THREE.Group(),parts:[]};}
+function addPart(E,pid,obj,ex){reg(pid,obj);obj.userData.base=obj.position.clone();obj.userData.ex=new V3(...ex);E.g.add(obj);E.parts.push(obj);return obj;}
+
+// Starlink V3（1 單位＝1 m）：本體 7 × 3.5 m（收納尺寸 ⚠️）、厚度查無（0.5 m 示意）；翼展依 Musk「接近 737」約 36 m
+const SL=explodable(); scene.add(SL.g);
+{
+  const bus=new THREE.Group();bus.add(mesh(new THREE.BoxGeometry(7,0.5,3.5),M.white));
+  for(const x of [-3.5,3.5]) bus.add(mesh(new THREE.BoxGeometry(0.12,0.56,3.56),M.tower,x,0,0));
+  addPart(SL,'sl_bus',bus,[0,0,0]);
+  const rf=new THREE.Group();for(const x of [-2.6,-0.87,0.87,2.6]) rf.add(mesh(new THREE.BoxGeometry(1.6,0.1,3.1),M.patch,x,0,0));
+  rf.position.y=-0.31;addPart(SL,'sl_rf',rf,[0,-3.0,0]);
+  // 雷射終端 6 具（位置查無，示意排在上緣）
+  const lz=new THREE.Group();for(const [x,z] of [[-3,1.3],[0,1.3],[3,1.3],[-3,-1.3],[0,-1.3],[3,-1.3]]){const t=new THREE.Group();
+    t.add(mesh(new THREE.CylinderGeometry(0.28,0.34,0.32,20),M.dark));t.add(mesh(new THREE.SphereGeometry(0.28,20,10,0,Math.PI*2,0,Math.PI/2),M.glass,0,0.16,0));t.position.set(x,0.42,z);lz.add(t);}
+  addPart(SL,'sl_laser',lz,[0,2.4,0]);
+  // 太陽能翼 2 片（每片約 14.5 m、4 段；寬度查無，3.5 m 示意）
+  const sol=new THREE.Group();
+  for(const s of [1,-1]){const w=new THREE.Group();w.add(mesh(new THREE.BoxGeometry(0.9,0.18,0.18),M.tower,s*0.45,0,0));
+    for(let k=0;k<4;k++) w.add(mesh(new THREE.BoxGeometry(3.45,0.06,3.5),M.solarA,s*(0.9+1.8+k*3.5),0,0));w.position.x=s*3.5;sol.add(w);}
+  sol.position.y=0.1;addPart(SL,'sl_solar',sol,[0,0.8,0]);
+  const pcb=new THREE.Group();for(let i=0;i<3;i++) pcb.add(mesh(new THREE.BoxGeometry(1.9,0.05,1.3),M.pcb,-2.1+i*2.1,0.05,0));
+  addPart(SL,'sl_pcb',pcb,[0,1.2,4.0]);
+  const har=new THREE.Group();har.add(tube([[-3,0,0.7],[-1,0.12,1.0],[1,0,0.5],[3,0.06,0.9]],0.06,M.cableOr));har.add(tube([[-3,0,-0.5],[0,0.1,-0.9],[3,0,-0.6]],0.06,M.cableBk));
+  addPart(SL,'sl_harness',har,[0,1.6,-4.2]);
+  const th=new THREE.Group();for(const z of [1.78,-1.78]) th.add(mesh(new THREE.BoxGeometry(5.4,0.42,0.05),M.foil,0,0,z));
+  addPart(SL,'sl_thermal',th,[0,0,0]);
+  const pw=new THREE.Group();pw.add(mesh(new THREE.BoxGeometry(1.4,0.36,1.1),M.dark));pw.add(mesh(new THREE.BoxGeometry(1.2,0.05,0.9),M.foil,0,0.2,0));pw.position.set(1.9,0,0);
+  addPart(SL,'sl_power',pw,[2.4,1.8,0]);
+  // 氬氣霍爾推進器
+  const pr=new THREE.Group();const noz=mesh(new THREE.CylinderGeometry(0.16,0.24,0.3,20,1,true),M.bell);noz.rotation.z=Math.PI/2;pr.add(noz);pr.add(mesh(new THREE.SphereGeometry(0.3,16,12),M.pipe,0.45,0,0));pr.position.set(-3.75,0,0);
+  addPart(SL,'sl_prop',pr,[-2.6,-0.6,0]);
+}
+SL.g.visible=false;
+
+// Starmind AI1：翼展 75 m、高 30 m（SpaceX 2026-10 數字；6 月版 70 × 20 m）
+// 中央運算模組（尺寸查無，3 m 示意）＋兩側太陽能翼（約 840 ㎡ 推算）＋兩翼之間的刀鋒式液冷散熱板（160 ㎡）
+const SM=explodable(); scene.add(SM.g);
+{
+  const bus=new THREE.Group();bus.add(mesh(new THREE.BoxGeometry(3,3,3),M.white));bus.add(mesh(new THREE.BoxGeometry(3.04,0.12,3.04),M.tower,0,1.5,0));bus.add(mesh(new THREE.BoxGeometry(3.04,0.12,3.04),M.tower,0,-1.5,0));
+  addPart(SM,'sm_bus',bus,[0,0,0]);
+  // 運算：一台 Vera Rubin NVL72 機櫃（地面 MGX 尺寸 0.6 × 2.29 × 1.07 m；太空版尺寸查無）
+  const cp=new THREE.Group();cp.add(mesh(new THREE.BoxGeometry(0.6,2.29,1.07),M.rack));
+  addPart(SM,'sm_compute',cp,[0,5.5,0]);
+  // 太陽能翼：每側 5 片 6.8 × 12 m（合計約 816 ㎡；翼尖到翼尖 75 m）
+  const so=new THREE.Group();
+  for(const s of [1,-1]){const w=new THREE.Group();w.add(mesh(new THREE.BoxGeometry(2,0.25,0.25),M.tower,s*1,0,0));
+    for(let k=0;k<5;k++) w.add(mesh(new THREE.BoxGeometry(6.8,0.08,12),M.solarB,s*(2+3.4+k*7.0),0,0));
+    w.position.x=s*1.5;so.add(w);}
+  addPart(SM,'sm_solar',so,[0,1.5,0]);
+  // 散熱板：上下（±z）各一片 13.5 × 6 m，板面與陽光平行（刀鋒式）；合計約 160 ㎡（形狀查無）
+  const rd=new THREE.Group();
+  for(const s of [1,-1]){const w=new THREE.Group();w.add(mesh(new THREE.BoxGeometry(0.25,0.25,1),M.tower,0,0,s*2));
+    w.add(mesh(new THREE.BoxGeometry(0.1,6,13.5),M.rad,0,0,s*(2.5+6.75)));
+    for(let j=-2;j<=2;j++) w.add(mesh(new THREE.BoxGeometry(0.16,0.1,13.3),M.pipe,0.06,j*1.2,s*(2.5+6.75)));
+    rd.add(w);}
+  addPart(SM,'sm_rad',rd,[0,-2.0,0]);
+  // 雷射鏈路（數量查無，示意 2 具）
+  const lz=new THREE.Group();for(const z of [1,-1]){const t=new THREE.Group();t.add(mesh(new THREE.CylinderGeometry(0.3,0.36,0.4,20),M.dark));t.add(mesh(new THREE.SphereGeometry(0.3,20,10,0,Math.PI*2,0,Math.PI/2),M.glass,0,0.2,0));t.position.set(0.9,1.75,z*0.9);lz.add(t);}
+  addPart(SM,'sm_laser',lz,[0,1.2,4]);
+  const pb=new THREE.Group();for(let i=0;i<3;i++) pb.add(mesh(new THREE.BoxGeometry(2.2,0.05,1.6),M.pcb,0,-1+i*0.4,0));
+  addPart(SM,'sm_pcb',pb,[0,-6.5,0]);
+  const hr=new THREE.Group();hr.add(tube([[-1.3,0,0],[-0.4,0.4,0.4],[0.5,-0.2,0.2],[1.3,0.1,0]],0.07,M.cableOr));hr.add(tube([[-1.3,-0.4,0],[0,-0.1,-0.4],[1.3,-0.4,0]],0.07,M.cableBk));
+  addPart(SM,'sm_harness',hr,[5,-4.5,0]);
+}
+SM.g.visible=false;
+
+// 地面終端（1 單位＝10 cm）：Starlink Standard 天線 594 × 383 × 39.7 mm、腳架 142 × 184 × 27.4 mm、Router 3 173 × 93 × 35.75 mm（官方規格表）
+const GD=explodable(); scene.add(GD.g);
+{
+  const dish=new THREE.Group();
+  const layer=(h,mat,y,w,d)=>mesh(new THREE.BoxGeometry(w,h,d),mat,0,y,0);
+  // 內部分層厚度查無（以總厚 39.7 mm 分配示意）：天線罩／天線板／射頻板／背殼
+  const L1=layer(0.06,M.white,0.367,5.94,3.83), L2=layer(0.10,M.patch,0.287,5.8,3.7), L3=layer(0.05,M.pcb,0.212,5.8,3.7), L4=layer(0.187,M.dark,0.094,5.94,3.83);
+  [L1,L2,L3,L4].forEach((m,i)=>{m.userData.layer=i;dish.add(m);});
+  dish.rotation.x=0.6;dish.position.set(0,1.15,0);
+  const stand=mesh(new THREE.BoxGeometry(1.42,1.84,0.274),M.dark,0,0.85,-0.75);stand.rotation.x=-0.7;
+  const dg=new THREE.Group();dg.add(dish,stand);addPart(GD,'gd_dish',dg,[0,0,0]);dg.userData.layers=[L1,L2,L3,L4];
+  const rt=new THREE.Group();rt.add(mesh(new THREE.BoxGeometry(0.93,1.73,0.3575),M.white,0,0.865,0));rt.add(mesh(new THREE.BoxGeometry(0.25,0.04,0.04),new THREE.MeshBasicMaterial({color:0x22d3ee}),0,1.55,0.18));rt.position.set(5,0,1.2);
+  addPart(GD,'gd_router',rt,[1.5,0,0]);
+  const cb=new THREE.Group();cb.add(tube([[0,0.3,-0.6],[1.5,0.04,0.2],[3.5,0.04,1.4],[4.8,0.3,1.2]],0.05,M.cableBk,60));
+  cb.add(tube([[5.3,0.3,1.2],[6.5,0.04,1.5],[7.6,0.04,0.9],[8,0.7,0.2]],0.05,M.cableBk,60));
+  cb.add(mesh(new THREE.BoxGeometry(0.5,1.0,0.25),M.white,8,0.7,0.1));
+  addPart(GD,'gd_cable',cb,[0,0,2.0]);
+  GD.g.add(mesh(new THREE.CircleGeometry(40,48).rotateX(-Math.PI/2),M.ground));
+}
+GD.g.visible=false;
+
+/* =====================================================================
+   標記（編號 pin）
+   ===================================================================== */
+const PINPOS={ // pid → [物件, 局部位置, 方向]
+  stack:[rocket,[0,128,0]],hull:[booster,[0,37,R+1.5],'L'],booster:[booster,[0,18,-R-1.5]],gridfin:[booster,[R+4.3,66,0]],hotstage:[booster,[0,BH+2,R+1.5],'L'],
+  ship:[ship,[0,28,-R-1.5]],tps:[ship,[0,40,R+1],'L'],flaps:[ship,[0,8,R+4.5],'L'],avionics:[ship,[0,18,-R-1.5]],docking:[ship,[0,34.5,-R-1.5]],payload:[ship,[0,DOORY,-R-1.5]],
+  raptor:[booster,[3.8,-2.5,0]],bengines:[booster,[-3.8,-2.5,0],'L'],sengines:[ship,[3.5,-3.5,0]],
+};
+const pins={}; // pid → [{obj,el,view}]
+function makePin(pid,parent,pos,view,left){
+  const el=document.createElement('div');el.className='pin'+(left?' left':'');
+  const n=VIEWS[view].key.indexOf(pid)+1;
+  const t=P[pid].mk==='S'?'var(--self)':'var(--accent)';
+  el.style.setProperty('--k',t);
+  el.innerHTML=`<span class="dot">${n||'•'}</span><span class="tx">${P[pid].n}</span>`;
+  el.addEventListener('pointerdown',e=>e.stopPropagation());
+  el.addEventListener('click',e=>{e.stopPropagation();selectPart(pid);});
+  const o=new CSS2DObject(el);o.position.set(...pos);parent.add(o);
+  (pins[pid]=pins[pid]||[]).push({o,el,view});return o;
+}
+for(const v of ['stack','sep']) for(const pid of VIEWS[v].key){const pp=PINPOS[pid];if(pp) makePin(pid,pp[0],pp[1],v,pp[2]==='L');}
+makePin('payload',ship,[0,DOORY+1.2,-R-0.4],'bay');
+// 衛星零件的 pin 掛在零件上，拆解時一起移動
+const PINLOC={ // 衛星零件標記的局部位置（避免重疊）
+  sm_compute:[0,1.3,0],sm_solar:[26,0.3,0],sm_rad:[0,3.2,12],sm_laser:[0.9,2.1,0.9],sm_pcb:[1.1,-0.9,0.8],sm_harness:[-1.3,-0.4,0],sm_bus:[1.5,1.6,1.5],
+  sl_bus:[3.5,0.3,1.75],sl_rf:[2.6,0,1.6],sl_laser:[-3,0.6,-1.3],sl_solar:[-15,0.1,0],sl_pcb:[1.5,0.1,0.6],sl_harness:[2.5,0.1,-0.5],sl_power:[0,0.3,0],sl_prop:[0,0.4,0],
+  gd_router:[0,1.9,0],gd_cable:[3.5,0.15,1.4]};
+function pinOnParts(E,view){E.parts.forEach(o=>{const pid=o.userData.pid;
+  if(PINLOC[pid]){makePin(pid,o,PINLOC[pid],view);return;}const b=new THREE.Box3().setFromObject(o);const c=b.getCenter(new V3());const top=new V3(c.x,b.max.y+0.4,c.z);o.worldToLocal(top.clone());
+  const lp=o.worldToLocal(top.clone());if(!pins[pid]||!pins[pid].some(p=>p.view===view)) makePin(pid,o,[lp.x,lp.y,lp.z],view);});}
+SL.g.visible=SM.g.visible=GD.g.visible=true; scene.updateMatrixWorld(true);
+makePin('sl_thermal',SL.parts.find(o=>o.userData.pid==='sl_thermal').children[0],[2.2,0.35,0],'starlink');
+pinOnParts(SL,'starlink');pinOnParts(SM,'starmind');pinOnParts(GD,'ground');
+SL.g.visible=SM.g.visible=GD.g.visible=false;
+
+/* =====================================================================
+   視圖切換與動畫
+   ===================================================================== */
+let view='stack', sepK=0, sepT=0, explodeK=0.8, explodeT=0.8, selPid=null;
+const CAM={
+  stack:{p:[218,94,56],t:[0,80,0]},
+  sep:{p:[62,PAD+70,78],t:[-4,PAD+72,0]},
+  bay:{p:[24,PAD+SHIP0+10+DOORY+7,-38],t:[0,PAD+SHIP0+10+DOORY-1,-9]},
+  starlink:{p:[19,13,23],t:[0,0,0]},
+  starmind:{p:[58,42,70],t:[0,0,0]},
+  ground:{p:[13,8.5,17],t:[3.5,0.6,0.5]},
+};
+let camFrom=null,camTo=null,camT=1;
+function flyTo(c){camFrom={p:camera.position.clone(),t:controls.target.clone()};camTo={p:new V3(...c.p),t:new V3(...c.t)};camT=0;}
+function setView(v,instant){
+  view=v;
+  const rocketV=['stack','sep','bay'].includes(v);
+  world.visible=rocketV; pad.visible=v==='stack';
+  booster.visible=v!=='bay';
+  SL.g.visible=v==='starlink'; SM.g.visible=v==='starmind'; GD.g.visible=v==='ground';
+  bayG.visible=v==='bay'; flameS.visible=v==='sep';
+  stars.visible=v!=='stack'&&v!=='ground';
+  scene.background=(v==='stack'||v==='ground')?BG_SKY.clone():BG_SPACE.clone();
+  sepT=(v==='sep'||v==='bay')?1:0;
+  if(v==='bay'){rocket.position.y=PAD;}
+  document.getElementById('explodeWrap').style.display=['starlink','starmind','ground'].includes(v)?'flex':'none';
+  document.querySelectorAll('#viewBtns button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  for(const [pid,arr] of Object.entries(pins)) arr.forEach(p=>p.o.visible=p.view===v);
+  selPid=null; applyHi();
+  if(instant){camera.position.set(...CAM[v].p);controls.target.set(...CAM[v].t);camT=1;sepK=sepT;} else flyTo(CAM[v]);
+  showView(v);
+  try{history.replaceState(null,'','#v='+v);}catch(_){}
+}
+document.querySelectorAll('#viewBtns button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const exIn=document.getElementById('explode');
+exIn.oninput=()=>{explodeT=exIn.value/100;};
+document.getElementById('btnAsm').onclick=()=>{exIn.value=0;explodeT=0;};
+document.getElementById('btnExp').onclick=()=>{exIn.value=100;explodeT=1;};
+
+function layoutExplode(k){
+  for(const E of [SL,SM,GD]) E.parts.forEach(o=>{const b=o.userData.base,e=o.userData.ex;o.position.set(b.x+e.x*k,b.y+e.y*k,b.z+e.z*k);});
+  // Starlink 熱控板往兩側
+  const th=SL.parts.find(o=>o.userData.pid==='sl_thermal'); if(th){th.children[0].position.z=1.78+2.2*k;th.children[1].position.z=-1.78-2.2*k;}
+  // 地面天線分層
+  const dg=GD.parts.find(o=>o.userData.pid==='gd_dish'); if(dg) dg.userData.layers.forEach((m,i)=>{m.position.y=[0.367,0.287,0.212,0.094][i]+(3-i)*0.6*k;});
+}
+
+/* ---------- 高亮 ---------- */
+function applyHi(){
+  for(const [pid,arr] of Object.entries(partObjs)) arr.forEach(o=>o.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive&&!m.userData.ghost){
+    if(m.userData.e0===undefined){m.userData.e0=m.material.emissive.getHex();m.userData.ei0=m.material.emissiveIntensity;}
+    if(pid===selPid){m.material.emissive.setHex(0x0e7490);m.material.emissiveIntensity=0.55;} else {m.material.emissive.setHex(m.userData.e0);m.material.emissiveIntensity=m.userData.ei0;}}}));
+  for(const [pid,arr] of Object.entries(pins)) arr.forEach(p=>{p.el.classList.toggle('sel',pid===selPid);p.el.classList.toggle('dim',!!selPid&&pid!==selPid&&p.view===view);});
+}
+const ROCKETV=['stack','sep','bay'];
+const sameScene=pid=>P[pid].v===view||(ROCKETV.includes(view)&&ROCKETV.includes(P[pid].v)&&pins[pid]&&pins[pid].some(p=>p.view===view))||(ROCKETV.includes(view)&&ROCKETV.includes(P[pid].v)&&partObjs[pid]);
+function selectPart(pid){
+  if(!sameScene(pid)) setView(P[pid].v);
+  selPid=pid; applyHi(); showPart(pid);
+}
+
+/* ---------- 點擊 3D ---------- */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let downXY=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downXY||Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>5) return;
+  const r=renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hits=ray.intersectObjects(scene.children,true).filter(h=>{let o=h.object;let vis=true;while(o){if(!o.visible)vis=false;o=o.parent;}return vis;});
+  for(const h of hits){let o=h.object;while(o&&!o.userData.pid)o=o.parent;if(o){const pid=o.userData.pid;
+      if(pid==='stack'&&hits.some(x=>{let q=x.object;while(q&&!q.userData.pid)q=q.parent;return q&&q.userData.pid!=='stack';})) continue;
+      if(sameScene(pid)){selectPart(pid);return;}}}
+  selPid=null;applyHi();showView(view);
+});
+
+/* =====================================================================
+   側欄
+   ===================================================================== */
+const panel=document.getElementById('panel');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const warnify=s=>esc(s).replace(/⚠️/g,'<span class="warn">⚠️</span>');
+const tierTag=t=>`<span class="tag" style="color:${TIER[t].c};border-color:${TIER[t].c}">${TIER[t].n}</span>`;
+const svTag=k=>`<span class="tag" style="color:${SV[k][1]};border-color:${SV[k][1]}">${SV[k][0]}</span>`;
+const srcs=arr=>arr&&arr.length?`<div class="src">來源：${arr.map(k=>S[k]?`<a href="${S[k].u}" target="_blank" rel="noopener">${esc(S[k].n)}</a>`:'').join('')}</div>`:'';
+function coCard(id,role,slv){const c=CO[id];const ev=slv&&c.sl?`<span class="tag" style="color:#e2e8f0;border-color:var(--line)">Starlink：${esc(c.sl)}</span>`:'';return `<a class="co" data-co="${id}" style="--k:${TIER[c.t].c}"><span class="nm">${esc(c.n)}</span><span class="cd">${esc(c.c)}・${esc(c.m)}</span> ${ev}${tierTag(c.t)}<div class="rl">${warnify(role||c.r)}</div></a>`;}
+function wire(){panel.querySelectorAll('[data-co]').forEach(a=>a.onclick=()=>showCo(a.dataset.co));
+  panel.querySelectorAll('[data-pid]').forEach(a=>a.onclick=()=>selectPart(a.dataset.pid));
+  panel.querySelectorAll('[data-view]').forEach(a=>a.onclick=()=>setView(a.dataset.view));panel.scrollTop=0;}
+function usedBy(cid){return Object.entries(P).filter(([,p])=>(p.sup||[]).some(s=>s[0]===cid)).map(([pid,p])=>({pid,p,role:p.sup.find(s=>s[0]===cid)[1]}));}
+
+function showIntro(){
+  panel.innerHTML=`<h1>星艦與衛星供應鏈</h1>
+  <div class="sub">由外到內拆：火箭 → 引擎 → 酬載艙 → 衛星 → 地面終端｜資料查證 2026-11-26～${VERDATE}｜模型依公開尺寸（1 單位＝1 m；地面終端 1 單位＝10 cm），⚠️ 部分為社群量測或推估</div>
+  <h2>先講結論</h2>
+  <ul>
+   <li><b>火箭本身幾乎全部 SpaceX 自製</b>（箭體、Raptor、熱盾、航電）。外部供應商幾乎都「查無」，台廠沒有任何可靠的星艦本體供貨證據。</li>
+   <li><b>台廠的機會在衛星與地面端</b>：射頻（昇達科）、PCB（華通）、雷射元件（萊德）、線材（萬泰科）、機構件（昆桐）、路由器（啟碁）。</li>
+   <li><b>兩軌要分開看</b>：Starlink 通訊衛星（台廠已有營收，證據針對 Starlink 整體）vs Starmind 太空資料中心（2027 原型，外部供應商還沒公開）。</li>
+   <li>星艦的意義是壓低發射成本 → 衛星部署量放大 → 衛星零件需求放大，而不是火箭零件本身。</li>
+  </ul>
+  <h2>題材會不會變大，看三個訊號</h2>
+  <ul><li>① AI1 原型 2027 初是否如期上去並運作</li><li>② Starmind 外部供應商（散熱板、太陽能、電池、PCB、線材）開始被具名</li><li>③ 有第二家（Google、Blue Origin、Starcloud）跟上量產時程</li></ul>
+  <h2>怎麼用</h2>
+  <ul><li>上方「拆解層級」一層層往內看；點畫面上的<b>編號</b>或直接點零件。</li>
+   <li>編號<b style="color:var(--self)">紫框＝SpaceX 自製</b>、<b style="color:var(--accent)">青框＝有外購</b>。</li>
+   <li>④⑤⑥ 可以用「拆解程度」把衛星展開。</li>
+   <li>「供應鏈總表」依證據等級列出所有公司；「其他業者」是 SpaceX 以外分到的餅。</li></ul>
+  <p class="sub">⚠️＝單一來源、二手或過時；查無＝找不到公開來源。不構成投資建議。</p>`;wire();}
+function showView(v){
+  const V=VIEWS[v];
+  panel.innerHTML=`<div class="crumb"><a data-intro>總覽</a> › ${esc(V.n)}</div><h1>${esc(V.n)}</h1><p>${V.d}</p>
+   <h2>這一層的零件</h2>${V.key.map((pid,i)=>{const p=P[pid];const c=p.mk==='S'?'var(--self)':'var(--accent)';
+     const slv=v==='starlink'||v==='ground';const tw=(p.sup||[]).filter(s=>CO[s[0]].m==='台股').map(s=>{const c=CO[s[0]];return c.n+'（'+(slv?(c.sl||'題材'):({X:'無連結',S:'自製'}[c.t]||c.t))+'）';});
+     return `<a class="co" data-pid="${pid}" style="--k:${c}"><span class="nm">${i+1}. ${esc(p.n)}</span> ${p.mk==='S'?tierTag('S'):''}<div class="rl">${tw.length?'台廠：'+esc(tw.join('、')):(p.mk==='S'?'外部供應商：查無':'外部供應商：未公開')}</div></a>`;}).join('')}`;
+  panel.querySelector('[data-intro]').onclick=()=>{selPid=null;applyHi();showIntro();};wire();
+}
+function showPart(pid){
+  const p=P[pid],V=VIEWS[p.v];
+  panel.innerHTML=`<div class="crumb"><a data-intro>總覽</a> › <a data-view="${p.v}">${esc(V.n)}</a></div>
+  <h1>${esc(p.n)}</h1><div style="margin:4px 0 8px">${p.mk==='S'?tierTag('S'):'<span class="tag" style="color:var(--accent);border-color:var(--accent)">有外購</span>'}</div>
+  <p>${warnify(p.d)}</p>
+  ${USE[pid]?`<h2>用途</h2><ul class="use">${USE[pid].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+  ${p.tbl?`<table class="t">${p.tbl.map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table>`:''}
+  ${p.sp&&p.sp.length?`<h2>規格與查證</h2><div class="spec">${p.sp.map(([k,v,s])=>`<span class="k">${esc(k)}</span><span>${svTag(s)}${warnify(v)}</span>`).join('')}</div>`:''}
+  ${p.make?`<div class="box make"><b>誰做：</b>${warnify(p.make)}</div>`:''}
+  ${p.op?`<div class="box opin">${svTag('op')}${warnify(p.op)}</div>`:''}
+  <h2>相關公司</h2>${(p.sup&&p.sup.length)?(['starlink','ground'].includes(p.v)?'<p class="sub">灰框＝Starlink 供貨證據；彩色＝和太空資料中心的等級。</p>':'')+p.sup.map(([c,r])=>coCard(c,r,['starlink','ground'].includes(p.v))).join(''):`<p class="sub">${p.mk==='S'?'SpaceX 自製，查無外部供應商。':'外部供應商未公開。'}</p>`}
+  ${srcs(p.s)}`;
+  panel.querySelector('[data-intro]').onclick=()=>{selPid=null;applyHi();showIntro();};wire();
+}
+function showCo(id){
+  const c=CO[id],u=usedBy(id);
+  panel.innerHTML=`<div class="crumb"><a data-intro>總覽</a> › <a data-index>供應鏈總表</a></div>
+  <h1>${esc(c.n)} <span style="color:var(--muted);font-size:20px">${esc(c.c)}</span></h1>
+  <div style="margin:4px 0 8px">${tierTag(c.t)}<span class="tag" style="color:var(--muted);border-color:var(--line)">${esc(c.m)}</span><span class="tag" style="color:#cbd5e1;border-color:var(--line)">${esc(c.trk)}</span></div>
+  <p>${warnify(c.r)}</p>
+  ${c.sl?`<div class="box"><b>Starlink 通訊衛星的證據：</b>${warnify(c.sl)}</div>`:''}
+  ${c.ev.length?`<h2>證據與說明</h2><ul>${c.ev.map(x=>`<li>${warnify(x)}</li>`).join('')}</ul>`:''}
+  <h2>出現在哪些零件</h2>${u.length?u.map(x=>`<a class="co" data-pid="${x.pid}" style="--k:var(--accent)"><span class="nm">${esc(x.p.n)}</span><span class="cd">${esc(VIEWS[x.p.v].n)}</span><div class="rl">${warnify(x.role)}</div></a>`).join(''):'<p class="sub">不對應到模型中的零件（屬於其他業者或整體營運）。</p>'}
+  ${srcs(c.s)}
+  <p class="sub">等級是「和太空資料中心（Starmind）的關係」：A 合約／已上太空、B 公司自己宣布的計畫、C 有 Starlink 供貨被推論可延伸、D 只是媒體題材。</p>`;
+  panel.querySelector('[data-intro]').onclick=()=>{selPid=null;applyHi();showIntro();};
+  panel.querySelector('[data-index]').onclick=showIndex;wire();
+}
+function showIndex(){
+  const grp=t=>Object.entries(CO).filter(([,c])=>c.t===t);
+  panel.innerHTML=`<div class="crumb"><a data-intro>總覽</a> › 供應鏈總表</div><h1>供應鏈總表</h1>
+  <div class="sub">依和太空資料中心（Starmind）的證據等級排列；卡片下方是它在模型中的角色。點卡片看細節。</div>
+  ${['S','A','B','C','D','X'].map(t=>{const g=grp(t);return g.length?`<h2>${TIER[t].n}（${g.length}）</h2>${g.map(([id,c])=>coCard(id,c.r)).join('')}`:''}).join('')}
+  <h2>其他只出現在題材清單的名字（D，無個別證據）</h2><p class="sub">台股：建準、金像電、世芯、三元能源、仁寶、聯合再生、金寶、聯鈞、華星光、光聖、全新、宏捷科、璟德、全訊、聯亞、英特磊、環宇-KY、大眾控、耀登、事欣科、騰輝-KY、仲琦、正文、康舒、東典、鴻海、廣達。<br>美股／海外：AMD、BAE、Teledyne、Frontgrade、Boeing Spectrolab、Lockheed／Terran Orbital、York、Mynaric、ULA。</p>
+  <p class="sub">台揚 2314 已公告 2026/12/21 下市，舊清單看到要剔除。</p>`;
+  panel.querySelector('[data-intro]').onclick=()=>{selPid=null;applyHi();showIntro();};wire();
+}
+function showOthers(){
+  panel.innerHTML=`<div class="crumb"><a data-intro>總覽</a> › 其他業者</div><h1>SpaceX 把餅做大，其他人怎麼分</h1>
+  <p>類比 AWS 帶動整個雲端：SpaceX 拿到第一張執照＝替產業背書；即使 SpaceX 主導，TAM 變大後其他業者分到的絕對量也可能變大。前提是需求真的出現（太空算力單位成本要比地面便宜或有不可替代用途）。</p>
+  <h2>分餅的三條路</h2>
+  <ul><li><b>① 賣零組件給所有業者</b>：最像 NVIDIA 的位置（晶片、散熱、PCB、線材、SSD、太陽能設備）。</li>
+   <li><b>② 服務 SpaceX 以外的業者</b>：Google／Planet、Starcloud、Blue Origin、Axiom、Sophia。</li>
+   <li><b>③ 發射缺口</b>：若 Starship 運力優先給 Starmind，其他業者要找別的火箭（Rocket Lab、Blue Origin、Firefly）。</li></ul>
+  <div class="box opin">${svTag('inf')}小型太空股（RKLB、RDW、PL、FLY、SIDU）拿不到 Starmind 本身的訂單——它們賣的整顆衛星、發射、系統正是 SpaceX 自己做的。題材來自第②③條。</div>
+  <h2>上市公司</h2>${['googl','pl','mchp','phison','rklb','rdw','fly','sidu'].map(id=>coCard(id)).join('')}
+  <h2>未上市業者（上市或被併購時要追）</h2>
+  <table class="t"><tr><th>業者</th><th>狀態</th></tr>
+  <tr><td>Starcloud</td><td>NVIDIA 投資；Starcloud-1 帶 H100 已上軌（2025-11）；Starcloud-2 載 Blackwell；FCC 申請 8.8 萬顆審查中；向 SpaceX 買雷射終端</td></tr>
+  <tr><td>Blue Origin</td><td>Project Sunrise 申請 5.16 萬顆（待審）</td></tr>
+  <tr><td>Axiom Space</td><td>太空站節點已運作；2027 大型伺服器（Microchip、群聯 SSD）</td></tr>
+  <tr><td>Cowboy Space</td><td>2026-05 募 2.75 億美元、申請 2 萬顆；自家火箭首飛目標 2028-12</td></tr>
+  <tr><td>Sophia Space</td><td>被動輻射散熱架構，2027 在軌示範（與 Redwire MOU）</td></tr>
+  <tr><td>Kepler、Lonestar 等</td><td>光學中繼＋邊緣運算、月球／軌道儲存</td></tr></table>
+  <h2>反方</h2><ul><li>AWS CEO：「pretty far、not economical」（2026-02）。</li><li>BCG 估軌道設施成本約為地面 2.5–3 倍；Google 團隊稱發射成本要降到 $200/kg（約 2035）。</li><li>散 1 MW 廢熱約需 1,200 ㎡ 輻射板 ⚠️（二手）。</li></ul>`;
+  panel.innerHTML=panel.innerHTML.replace(/⚠️/g,'<span class="warn">⚠️</span>');
+  panel.querySelector('[data-intro]').onclick=()=>{selPid=null;applyHi();showIntro();};wire();
+}
+document.getElementById('btnIndex').onclick=showIndex;
+document.getElementById('btnOthers').onclick=showOthers;
+document.getElementById('legend').innerHTML=`<details open><summary style="cursor:pointer;color:var(--accent)">圖例（證據等級）</summary>
+ ${['S','A','B','C','D','X'].map(t=>`<div><i style="background:${TIER[t].c}"></i>${TIER[t].n}</div>`).join('')}
+ <div style="color:var(--muted)">等級＝和太空資料中心的關係；模型依公開尺寸，缺的標「查無」</div></details>`;
+
+/* =====================================================================
+   動畫迴圈
+   ===================================================================== */
+const LIFT=10;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+let last=performance.now();
+renderer.setAnimationLoop(ms=>{
+  const dt=Math.min(0.05,(ms-last)/1000);last=ms;
+  if(camT<1){camT=Math.min(1,camT+dt/1.1);const k=ease(camT);camera.position.lerpVectors(camFrom.p,camTo.p,k);controls.target.lerpVectors(camFrom.t,camTo.t,k);}
+  // 分離
+  sepK+=(sepT-sepK)*Math.min(1,dt*2.2);
+  ship.position.y=SHIP0+sepK*LIFT; booster.position.y=sepK*(SHIP0+LIFT-17); booster.position.x=sepK*3; booster.rotation.z=sepK*(Math.PI-0.5); // 分離後助推器翻轉（boostback），兩組引擎面對面
+  // 酬載艙：上級轉向讓門朝鏡頭，衛星一顆顆推出
+  if(view==='bay'){
+    const t=(ms/1000)%10;baySats.forEach((s,i)=>{const u=Math.max(0,Math.min(1,(t-i*0.8)/2.4));s.position.set(u*1.5,DOORY-u*u*2.5,-u*(R+16));s.rotation.y=u*0.35;s.rotation.x=u*0.12;s.visible=u>0;});}
+  flameS.children.forEach((f,i)=>{f.scale.y=0.85+0.25*Math.sin(ms/60+i*2);});
+  // 拆解
+  explodeK+=(explodeT-explodeK)*Math.min(1,dt*4); layoutExplode(explodeK);
+  if(view==='starlink'||view==='starmind') (view==='starlink'?SL:SM).g.rotation.y+=dt*0.05;
+  controls.update(); renderer.render(scene,camera); labelRenderer.render(scene,camera);
+});
+
+/* ---------- 啟動 ---------- */
+document.getElementById('loading').remove();
+resize();
+const hv=(location.hash.match(/v=(\w+)/)||[])[1], hp=(location.hash.match(/p=(\w+)/)||[])[1];
+setView(VIEWS[hv]?hv:'stack',true);
+if(!VIEWS[hv]) showIntro();
+if(hp&&P[hp]) selectPart(hp);
+</script>
+</body>
+</html>

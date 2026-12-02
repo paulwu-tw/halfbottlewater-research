@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>半瓶水研究室</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12' shape-rendering='crispEdges'%3E%3Crect x='2' y='0' width='4' height='2' fill='%232563eb'/%3E%3Crect x='1' y='2' width='6' height='10' fill='%23cfe3f5'/%3E%3Crect x='1' y='7' width='6' height='5' fill='%230ea5e9'/%3E%3C/svg%3E">
+<style>
+  :root{--bg:#0b0f17;--bar:#0f1523;--line:#26314a;--text:#e6ebf5;--muted:#93a0b8;--accent:#22d3ee;--hh:50px}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+  header{position:fixed;inset:0 0 auto 0;height:var(--hh);display:flex;align-items:center;gap:6px;padding:0 14px;background:var(--bar);border-bottom:1px solid var(--line);z-index:10}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.5px;margin-right:14px;color:var(--text);text-decoration:none;white-space:nowrap}
+  .brand svg{width:14px;height:21px}
+  nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:8px;white-space:nowrap;border:1px solid transparent}
+  nav a:hover{color:var(--text);border-color:var(--line)}
+  nav a.on{color:#04121a;background:var(--accent);font-weight:600}
+  main{position:fixed;inset:var(--hh) 0 0 0}
+  .view{position:absolute;inset:0;display:none}
+  .view.on{display:block}
+  iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+  #home{display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px}
+  #home.on{display:flex}
+  #bottle{width:min(260px,52vw);height:auto;image-rendering:pixelated;animation:bob 4s ease-in-out infinite;filter:drop-shadow(0 10px 24px rgba(34,211,238,.18))}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .shine{animation:blink 2.4s steps(1) infinite}
+  .shine.b{animation-delay:1.2s}
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .cap{color:var(--muted);font-size:13px;letter-spacing:2px}
+  @media (prefers-reduced-motion:reduce){#bottle,.shine{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#home" data-v="home">
+    <svg viewBox="0 0 8 12" shape-rendering="crispEdges"><rect x="2" y="0" width="4" height="2" fill="#2563eb"/><rect x="1" y="2" width="6" height="10" fill="#cfe3f5"/><rect x="1" y="7" width="6" height="5" fill="#0ea5e9"/></svg>
+    半瓶水研究室
+  </a>
+  <nav>
+    <a href="#home" data-v="home">首頁</a>
+    <a href="#vcsel" data-v="vcsel">光通訊 VCSEL</a>
+    <a href="#starship" data-v="starship">星艦與衛星</a>
+  </nav>
+</header>
+<main>
+  <section id="home" class="view">
+    <svg id="bottle" shape-rendering="crispEdges" role="img" aria-label="半瓶水像素圖"></svg>
+    <div class="cap">半 瓶 水 響 叮 噹</div>
+  </section>
+  <section id="v-vcsel" class="view" data-src="reports/vcsel.html"></section>
+  <section id="v-starship" class="view" data-src="reports/starship.html"></section>
+</main>
+<script>
+/* ---------- 像素半瓶水 ---------- */
+(function(){
+  const W=24, cx=12, rows=[];           // rows[y]=半寬（0＝空）
+  const push=(n,hw)=>{for(let i=0;i<n;i++)rows.push(hw);};
+  push(5,4);   // 瓶蓋 0–4
+  push(1,5);   // 瓶口環 5
+  push(3,3);   // 瓶頸 6–8
+  [4,6,7,8,9,9].forEach(h=>rows.push(h)); // 肩 9–14
+  push(8,9);   // 瓶身上段 15–22
+  push(4,8);   // 腰 23–26
+  push(13,9);  // 瓶身下段 27–39
+  rows.push(8);rows.push(6);             // 底 40–41
+  const H=rows.length, LEVEL=27;        // 水面在第 27 列（瓶身一半）
+  const C={K:'#6b8bab',cap:'#2563eb',capD:'#1d4ed8',capL:'#60a5fa',ring:'#1e3a8a',glass:'#cfe3f5',glassD:'#a9c7e3',hi:'#ffffff',
+           surf:'#7dd3fc',w1:'#38bdf8',w2:'#0ea5e9',w3:'#0284c7',w4:'#0369a1',bub:'#e0f2fe'};
+  const px=[]; const set=(x,y,c,cls)=>px.push([x,y,c,cls]);
+  for(let y=0;y<H;y++){
+    const hw=rows[y]; const L=cx-hw, R=cx+hw-1;
+    const top=y===0||rows[y-1]<hw, bottom=y===H-1;
+    for(let x=L;x<=R;x++){
+      const edge=x===L||x===R||top&&(x<cx-rows[y-1]||x>=cx+rows[y-1]||y===0)||bottom;
+      if(edge){set(x,y,C.K);continue;}
+      let c;
+      if(y<=4){c=(x-L)%2? C.cap:C.capD; if(x===L+1)c=C.capL;}
+      else if(y===5){c=C.ring;}
+      else if(y<LEVEL){c=(x===L+1)?C.glassD:C.glass; if(x===L+2&&y>9&&y<26)c=C.hi;}
+      else if(y===LEVEL){c=C.surf;}
+      else{const d=(y-LEVEL)/(H-LEVEL); c=d<.25?C.w1:d<.5?C.w2:d<.8?C.w3:C.w4; if(x===L+2&&y<H-3)c=C.surf;}
+      set(x,y,c);
+    }
+  }
+  // 瓶身腰線（刻紋）
+  for(const y of [23,26]) for(let x=cx-8+1;x<cx+8-1;x++) set(x,y,y<LEVEL?C.glassD:C.w3);
+  // 氣泡與水面閃光
+  [[15,32],[9,35],[16,37],[13,30]].forEach(([x,y])=>set(x,y,C.bub));
+  set(10,LEVEL,C.hi,'shine');set(15,LEVEL,C.hi,'shine b');
+  const svg=document.getElementById('bottle');
+  svg.setAttribute('viewBox',`-2 -2 ${W+4} ${H+4}`);
+  svg.innerHTML=px.map(([x,y,c,cls])=>`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"${cls?` class="${cls}"`:''}/>`).join('');
+})();
+
+/* ---------- 分頁 ---------- */
+const VIEWS=['home','vcsel','starship'];
+function show(v){
+  if(!VIEWS.includes(v)) v='home';
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+  const el=document.getElementById(v==='home'?'home':'v-'+v); el.classList.add('on');
+  if(el.dataset.src&&!el.querySelector('iframe')){const f=document.createElement('iframe');f.src=el.dataset.src;f.title=v;el.appendChild(f);}
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  document.title=v==='home'?'半瓶水研究室':(v==='vcsel'?'光通訊 VCSEL｜半瓶水研究室':'星艦與衛星｜半瓶水研究室');
+}
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>
+</body>
+</html>
