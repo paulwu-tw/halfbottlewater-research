@@ -146,6 +146,9 @@ const S={
   reg:{n:'The Register 2026-08-25（Vera Rubin NVL72 上太空）',u:'https://www.theregister.com/off-prem/2026/08/25/spacex-claims-it-will-put-a-vera-rubin-nvl72-rack-scale-system-into-orbit-next-year/5292067'},
   slSpec:{n:'Starlink 官方規格表（Standard）',u:'https://www.starlink.com/public-files/specification_sheet_standard.pdf'},
   ai1:{n:'Notebookcheck（AI1 規格）',u:'https://www.notebookcheck.net/SpaceX-details-AI1-satellite-specs-and-cooling-for-Starmind-data-center-in-space.1340218.0.html'},
+  nvkg:{n:'NVIDIA 新聞稿 2026-12-01（Kyber Galaxy）',u:'https://nvidianews.nvidia.com/news/nvidia-launches-vera-rubin-nvl72-space-computing-platform-in-partnership-with-spacex'},
+  nvkgdev:{n:'NVIDIA 開發者部落格（Kyber Galaxy 規格）',u:'https://developer.nvidia.com/blog/nvidia-space-computing-platform-expands-computing-in-orbit-and-accelerates-geospatial-agents/'},
+  cnbckg:{n:'CNBC 2026-12-01（2027 上軌）',u:'https://www.cnbc.com/2026/12/01/nvidia-kyber-galaxy-spacex-space.html'},
   nvpr:{n:'NVIDIA 新聞稿',u:'https://nvidianews.nvidia.com/news/spacexai-adopts-nvidia-vera-cpu-to-accelerate-agentic-ai-at-massive-scale'},
   sing:{n:'pv magazine 2026-11-12（Singulus）',u:'https://pv-magazine-usa.com/2026/11/12/singulus-signs-spacex-deal-for-heterojunction-solar-cell-line/'},
   terafab:{n:'DCD（Terafab）',u:'https://datacenterdynamics.com/en/news/elon-musk-announces-terafab-20bn-factory-will-make-chips-for-spacex-orbital-data-centers-and-tesla-vehicles'},
@@ -172,7 +175,7 @@ const S={
 // m 市場；t 太空資料中心（Starmind）等級；sl Starlink 通訊衛星的證據；trk 哪一軌
 const CO={
   spacex:{n:'SpaceX',c:'SPCX',m:'美股',t:'S',trk:'Starmind 本身',r:'火箭、Raptor、熱盾、航電、衛星本體、雷射鏈路、太陽能電池都自製。',ev:['FCC 2026-11-25 有條件核准 Starmind：最多 100 萬顆，2033/11 前第一顆上線。','S-1 自承：GPU 逐筆下單、無長期合約；太空資料中心「可能無法實現商業可行性」。'],s:['fcc','gw']},
-  nvda:{n:'NVIDIA',c:'NVDA',m:'美股',t:'A',trk:'Starmind 本身',r:'AI1 的運算：Rubin GPU＋Vera CPU。Musk：「We\'re exclusive to Nvidia」。',ev:['Starcloud-1（2025-11 上軌）帶 H100，也是 NVIDIA。','這是 Starmind 少數「確定拿到錢」的外部供應商。'],s:['ai1','nvpr']},
+  nvda:{n:'NVIDIA',c:'NVDA',m:'美股',t:'A',trk:'Starmind 本身',r:'AI1 的運算：Rubin GPU＋Vera CPU。Musk：「We\'re exclusive to Nvidia」。',ev:['2026-12-01 GTC DC 發表 Kyber Galaxy：太空版 Vera Rubin NVL72，<b>與 SpaceX 共同設計</b>，並建立給其他太空業者用的參考架構；CNBC 引述 NVIDIA 2027 年上軌。','Starcloud-1（2025-11 上軌）帶 H100，也是 NVIDIA。','這是 Starmind 少數「確定拿到錢」的外部供應商。'],s:['nvkg','cnbckg','ai1','nvpr']},
   singulus:{n:'Singulus',c:'SNG（德）',m:'歐股',t:'A',trk:'Starmind 本身',r:'HJT 太陽能電池整條產線設備。SpaceX 買設備自己做電池。',ev:['2026-11-10 公告：首條線逾 6,000 萬歐元，2027H1 交貨。','Musk 稱訂了 100GW ⚠️（只有口頭說法）；2026/3 起 SpaceX 已注資結盟。'],s:['sing']},
   tsmc:{n:'台積電',c:'2330',m:'台股',t:'B',trk:'Starmind 本身',r:'間接：Rubin 由台積電生產。',ev:['TrendForce 稱小量生產 AI 太空運算晶片 ⚠️（二手、無官方說法）。','我的推論：受惠方向對，但量相對地面 AI 很小。'],s:['peo']},
   intc:{n:'Intel',c:'INTC',m:'美股',t:'B',trk:'Starmind 本身',r:'Terafab（Tesla／SpaceX／xAI 自建晶圓廠）代工夥伴，規劃抗輻射晶片線，首批目標 2027 年底。',ev:['⚠️ 和 Starmind 的連結是推論；S-1 說 Intel 沒有履約義務 → B／D 之間。'],s:['terafab']},
@@ -280,8 +283,8 @@ const P={
   sl_prop:{v:'starlink',n:'推進與姿控',mk:'S',d:'電推進器、反作用輪等。',sp:[['類型','氬氣霍爾推進器','two'],['外部供應商','查無；昆桐自述做「推進與姿態控制」相關零組件','part']],sup:[['kt','推進姿控相關零組件（自述）']],s:['kt1']},
 
   /* —— Starmind AI1 —— */
-  sm_compute:{v:'starmind',n:'AI 運算酬載',mk:'O',d:'衛星上的 AI 伺服器。',sp:[['晶片','NVIDIA Rubin GPU＋Vera CPU','ok'],['功耗','平均 175 kW、峰值 250 kW（2026-10 版；6 月版 120／150）','ok'],['機櫃','太空版 Vera Rubin NVL72；模型用地面 MGX 尺寸 0.6 × 2.29 × 1.07 m（太空版據報縮小，尺寸查無）','two'],['抗輻射（參考）','Google 用自家 TPU 測試（非 Starmind）：HBM 最敏感，但耐受約屏蔽後五年劑量的 3 倍','ok']],
-    sup:[['nvda','GPU／CPU（獨家）'],['tsmc','晶片代工（間接）'],['intc','Terafab 抗輻射晶片線（推論）']],s:['ai1','nvpr','terafab','wikiSM','reg']},
+  sm_compute:{v:'starmind',n:'AI 運算酬載',mk:'O',d:'衛星上的 AI 伺服器。',sp:[['晶片','NVIDIA Rubin GPU＋Vera CPU','ok'],['功耗','平均 175 kW、峰值 250 kW（2026-10 版；6 月版 120／150）','ok'],['機櫃','Starmind 衛星用 NVIDIA Kyber Galaxy（太空版 Vera Rubin NVL72，2026-12-01 發表；是否就是 AI1 原型的配置未明說）：72 顆 Rubin GPU＋36 顆 Vera CPU、無纜線 NVLink 中板（18 運算＋9 交換刀鋒），每顆衛星最高 3.6 exaflops（NVFP4）','ok'],['機櫃尺寸','官方目標：質量與體積為地面版的三分之一；絕對尺寸未公布（模型用地面 MGX 0.6 × 2.29 × 1.07 m 示意）','tgt'],['散熱分工','冷板＋液冷迴路由 NVIDIA 系統提供，散熱板由衛星端提供','ok'],['抗輻射','抗輻射元件、SEU 硬體看門狗、保形塗層、低釋氣材料','ok'],['抗輻射（參考）','Google 用自家 TPU 測試（非 Starmind）：HBM 最敏感，但耐受約屏蔽後五年劑量的 3 倍','ok']],
+    sup:[['nvda','GPU／CPU（獨家）'],['tsmc','晶片代工（間接）'],['intc','Terafab 抗輻射晶片線（推論）']],s:['nvkg','nvkgdev','ai1','nvpr','terafab','wikiSM','reg']},
   sm_solar:{v:'starmind',n:'太陽能陣列（210 kW）',mk:'S',d:'供應運算用電。',sp:[['功率','210 kW','ok'],['面積','約 840 ㎡（以 250 W/㎡ 推算；模型每側 5 片 6.8 × 12 m）','two'],['電池','SpaceX 用 Singulus HJT 產線自產；首線 2027H1 交貨','ok']],
     sup:[['singulus','HJT 電池整條產線設備'],['ujs','鈣鈦礦（題材）']],s:['ai1','sing','nbfMass']},
   sm_rad:{v:'starmind',n:'散熱板（160 ㎡ 液冷）',mk:'O',d:'太空沒有空氣對流，熱只能靠輻射板散掉，這是最大的工程質疑點。',sp:[['規格','160 ㎡ 可展開液冷散熱板（6 月版 110 ㎡）','ok'],['形狀','刀鋒式（板面平行陽光）、位於兩片太陽能翼之間；長寬、片數查無（模型上下各一片 13.5 × 6 m）','two'],['外部供應商','未公開（最重要的觀察點）','no'],['工程質疑','散 1 MW 廢熱約需 1,200 ㎡ 輻射板','two']],
